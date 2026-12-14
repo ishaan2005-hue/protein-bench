@@ -14,9 +14,9 @@ A local, free, medicinal-chemistry-focused protein viewer and molecule-docking b
 - **Dock it for real.** The designed molecule is converted and docked into the loaded structure's binding pocket with [AutoDock Vina](https://vina.scripps.edu/), scored against the structure's own native ligand (and, where available, real ChEMBL literature potency) as a sanity check.
 - **Screen a batch of candidates** against one target in a single pass, ranked by predicted binding affinity — the actual workflow a real virtual-screening pass looks like, not just one molecule at a time.
 
-| Loaded structure | Batch screening results | Docked pose |
+| Loaded structure | Docked pose vs. literature | Batch screening results |
 |---|---|---|
-| ![Loaded 1EVE with facts panel](docs/screenshots/loaded-structure.jpg) | ![Ranked batch screening results](docs/screenshots/batch-screening.jpg) | ![Docked ibuprofen pose in the pocket](docs/screenshots/docked-pose.jpg) |
+| ![Loaded 1EVE with facts panel](docs/screenshots/loaded-structure.jpg) | ![Docked aspirin scored against real ChEMBL potency](docs/screenshots/docked-pose.jpg) | ![Ranked batch screening results](docs/screenshots/batch-screening.jpg) |
 
 ## Why
 
