@@ -2,6 +2,8 @@
 
 A local, free, medicinal-chemistry-focused protein viewer and molecule-docking bench. Search and load any PDB structure, sketch or look up a small molecule, and dock it into the binding pocket with real AutoDock Vina — all from a chat bar, with no paid API and no cloud dependency.
 
+**[Try the hosted demo](https://ishaan2005-hue.github.io/protein-bench/)** (no install — docking and the LLM fallback need the local backend below, everything else works)
+
 ![Protein Bench demo](docs/demo.gif)
 
 ## What it does
