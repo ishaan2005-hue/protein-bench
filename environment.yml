@@ -1,0 +1,8 @@
+name: protein-dock
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - openbabel=3.2.*
+  - vina=1.2.*
+  - numpy

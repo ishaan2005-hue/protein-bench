@@ -11,22 +11,26 @@
    stacking into a single scrollable column on phone. */
 :root{
   /* always-on "holo-lab" dark theme -- deliberately not gated behind prefers-color-scheme,
-     so the dramatic neon look is what every visitor actually sees, not just dark-OS users. */
-  --bg:#050710; --surface:#0a0f1e; --surface-2:#111a30; --border:#223052;
-  --surface-glass:rgba(8,12,24,.68);
-  --fg:#eaf0fb; --fg-muted:#7f8db3;
-  --accent:#19ebff; --accent-fg:#001418; --accent-soft:#19ebff1f;
-  --accent-2:#ff2bd6; --accent-2-soft:#ff2bd622;
+     so the dramatic neon look is what every visitor actually sees, not just dark-OS users.
+     Palette leans into a deep violet-black (rather than blue-black) with a gold accent used
+     sparingly, for a richer, more premium "night perfume bottle" register than flat cyberpunk teal. */
+  --bg:#07050f; --surface:#0d0a1c; --surface-2:#171029; --border:#2d2049;
+  --surface-glass:rgba(13,9,24,.66);
+  --fg:#f3eefb; --fg-muted:#8d85ac;
+  --accent:#22e8ff; --accent-fg:#001418; --accent-soft:#22e8ff1f;
+  --accent-2:#e838ff; --accent-2-soft:#e838ff26;
+  --accent-gold:#ffb454; --accent-gold-soft:#ffb45422;
   --danger:#ff4d6d;
   --font-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
   --font-body:'Inter',ui-sans-serif,system-ui,sans-serif;
   --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);
   color-scheme:dark;
 }
 @property --angle{ syntax:'<angle>'; inherits:false; initial-value:0deg; }
 @keyframes spin-angle{ to{ --angle:360deg; } }
 @keyframes fade-in-up{ from{ opacity:0; transform:translateY(5px); } to{ opacity:1; transform:translateY(0); } }
-@keyframes glow-pulse{ 0%,100%{ box-shadow:0 0 0 1px var(--accent-soft), 0 0 22px -6px var(--accent); } 50%{ box-shadow:0 0 0 1px var(--accent-2-soft), 0 0 28px -4px var(--accent-2); } }
+@keyframes glow-pulse{ 0%,100%{ box-shadow:0 0 0 1px var(--accent-soft), 0 0 22px -6px var(--accent); } 50%{ box-shadow:0 0 0 1px var(--accent-gold-soft), 0 0 28px -4px var(--accent-gold); } }
 @keyframes drift-bg{ 0%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(-2%,3%) scale(1.06); } 100%{ transform:translate(3%,-2%) scale(1); } }
 @keyframes spin-cw{ to{ transform:rotate(360deg); } }
 @keyframes spin-ccw{ to{ transform:rotate(-360deg); } }
@@ -48,7 +52,7 @@ body{
 button{font-family:inherit}
 .app{
   height:100%; min-height:100%; display:flex; flex-direction:column;
-  opacity:1; transform:scale(1); transition:opacity .55s ease .1s, transform .55s cubic-bezier(.16,1,.3,1) .1s;
+  opacity:1; transform:scale(1); transition:opacity .55s ease .1s, transform .55s var(--ease-out) .1s;
 }
 .app.app-pending{ opacity:0; transform:scale(.97); pointer-events:none; }
 @media (min-width:860px){ .app{ height:100dvh; } }
@@ -125,7 +129,7 @@ button{font-family:inherit}
 }
 
 .stage{
-  position:relative; min-width:0; background:#05070a;
+  position:relative; min-width:0; background:#08051a;
   box-shadow:inset 0 0 0 1px var(--accent-soft), inset 0 0 60px -20px var(--accent-2-soft);
 }
 .stage-viewer{ position:absolute; inset:0; }
@@ -142,7 +146,7 @@ button{font-family:inherit}
     border:1px solid var(--border); border-radius:14px; overflow:hidden;
     background:var(--surface-glass); backdrop-filter:blur(16px) saturate(1.3); -webkit-backdrop-filter:blur(16px) saturate(1.3);
     box-shadow:0 24px 60px -24px rgba(0,0,0,.6), 0 0 0 1px var(--accent-soft);
-    transform:translateX(calc(-100% - 28px)); transition:transform .3s cubic-bezier(.16,1,.3,1);
+    transform:translateX(calc(-100% - 28px)); transition:transform .4s var(--ease-out);
   }
   .rail.rail-open{ transform:translateX(0); }
   .chatpane{
@@ -151,8 +155,8 @@ button{font-family:inherit}
     border:1px solid var(--border); border-radius:20px; overflow:hidden;
     background:var(--surface-glass); backdrop-filter:blur(18px) saturate(1.3); -webkit-backdrop-filter:blur(18px) saturate(1.3);
     box-shadow:0 16px 40px -18px rgba(0,0,0,.5), 0 0 0 1px var(--accent-soft);
+    transition:box-shadow .3s ease;
   }
-  .chatpane .chat-log{ max-height:min(42vh, 380px); }
 }
 @media (prefers-reduced-motion:reduce){ .rail{ transition:none; } }
 
@@ -194,15 +198,15 @@ input[type="text"]:focus, textarea:focus{
   position:relative; overflow:hidden;
   border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
   border-radius:9px; padding:9px 13px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
-  transition:border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+  transition:border-color .2s ease, box-shadow .2s ease, transform .25s var(--ease-out), background .2s ease;
 }
-.btn:hover{ border-color:var(--accent); transform:translateY(-1px); }
-.btn:active{ transform:translateY(1px); }
+.btn:hover{ border-color:var(--accent); background:var(--surface); transform:translateY(-1px); box-shadow:0 6px 18px -10px var(--accent-soft); }
+.btn:active{ transform:translateY(1px) scale(.98); transition-duration:.08s; }
 .btn-primary{
   background:linear-gradient(100deg, var(--accent), var(--accent-2)); color:var(--accent-fg); border-color:var(--accent);
   box-shadow:0 0 0 1px var(--accent-soft);
 }
-.btn-primary:hover{ filter:brightness(1.08); box-shadow:0 0 22px -4px var(--accent-2); transform:translateY(-1px); }
+.btn-primary:hover{ filter:brightness(1.08); box-shadow:0 8px 26px -8px var(--accent-2); transform:translateY(-1px); }
 .btn-primary::after{
   content:""; position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(100deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%);
@@ -217,8 +221,8 @@ input[type="text"]:focus, textarea:focus{
 .stat-tile{
   border:1px solid var(--border); border-radius:10px; padding:9px 10px; background:var(--surface-2);
   border-top:2px solid var(--accent); display:flex; flex-direction:column; gap:3px; min-width:0;
-  transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
-  animation:fade-in-up .25s ease both;
+  transition:border-color .2s ease, transform .25s var(--ease-out), box-shadow .25s ease;
+  animation:fade-in-up .3s var(--ease-out) both;
 }
 .stat-tile:hover{ border-color:var(--accent); transform:translateY(-2px); box-shadow:0 6px 16px -8px var(--accent-soft); }
 .stat-tile .k{ font-size:10.5px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.06em; }
@@ -252,10 +256,11 @@ input[type="text"]:focus, textarea:focus{
   border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
   border-radius:999px; padding:6.5px 12px; font-size:12.5px; font-weight:500; cursor:pointer;
   display:flex; align-items:center; gap:6px; font-family:var(--font-mono);
+  transition:border-color .2s ease, color .2s ease, transform .2s var(--ease-out), box-shadow .2s ease;
 }
 .chip::before{ content:"["; color:var(--accent); opacity:0; max-width:0; overflow:hidden; transition:opacity .12s ease, max-width .12s ease; }
 .chip::after{ content:"]"; color:var(--accent); opacity:0; max-width:0; overflow:hidden; transition:opacity .12s ease, max-width .12s ease; }
-.chip:hover{ border-color:var(--accent); color:var(--accent); }
+.chip:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); box-shadow:0 6px 16px -10px var(--accent-soft); }
 .chip:hover::before, .chip:hover::after{ opacity:1; max-width:8px; }
 .chip svg{ width:13px; height:13px; flex:none; }
 
@@ -263,9 +268,9 @@ input[type="text"]:focus, textarea:focus{
 .result-item{
   display:flex; justify-content:space-between; align-items:center; gap:8px;
   border:1px solid var(--border); border-radius:8px; padding:7px 10px; cursor:pointer; background:var(--surface-2);
-  transition:border-color .15s ease, transform .1s ease; animation:fade-in-up .25s ease both;
+  transition:border-color .2s ease, transform .2s var(--ease-out), background .2s ease; animation:fade-in-up .3s var(--ease-out) both;
 }
-.result-item:hover{ border-color:var(--accent); transform:translateX(2px); }
+.result-item:hover{ border-color:var(--accent); background:var(--surface); transform:translateX(3px); }
 .result-item b{ font-family:var(--font-mono); font-size:12.5px; }
 .result-item span{ color:var(--fg-muted); font-size:11.5px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
 
@@ -281,8 +286,9 @@ input[type="text"]:focus, textarea:focus{
 .tag{
   font-family:var(--font-mono); font-size:11.5px; background:var(--surface-2); border:1px solid var(--border);
   border-radius:6px; padding:3px 7px; cursor:pointer; color:var(--fg);
+  transition:border-color .2s ease, color .2s ease, background .2s ease;
 }
-.tag:hover{ border-color:var(--accent); color:var(--accent); }
+.tag:hover{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .tag.primary{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 
 .empty-card{
@@ -293,23 +299,22 @@ input[type="text"]:focus, textarea:focus{
    answer shown above it; the full back-and-forth stays one click away via the history toggle) ---------- */
 .chat-latest{
   padding:14px 16px 4px; display:flex; flex-direction:column; gap:7px;
-  max-height:220px; overflow-y:auto;
+  max-height:220px; overflow-y:auto; opacity:1;
+  transition:opacity .22s ease, max-height .4s var(--ease-out);
 }
 .chat-latest[hidden]{ display:none; }
-.latest-q{
-  align-self:flex-end; max-width:88%; font-size:12px; line-height:1.45; color:var(--fg-muted);
-  background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:5px 10px;
-}
-.latest-a{
-  font-size:13.5px; line-height:1.55; color:var(--fg); white-space:pre-wrap;
-  animation:latest-pop .35s cubic-bezier(.16,1,.3,1) both;
-}
-.latest-a .ex{ display:inline-block; margin-top:6px; }
-@keyframes latest-pop{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+/* stays visible (not collapsed) even with history open -- it holds the still-live current turn,
+   not part of the "older turns" chat-log is for, so hiding it would hide the newest message. */
 
-.chat-log{ flex:1; min-height:0; overflow-y:auto; padding:14px; display:none; flex-direction:column; gap:10px; }
-.chatpane.history-open .chat-log{ display:flex; }
-.chatpane.history-open .chat-latest{ display:none; }
+/* single rule (not split across a media query + a base rule) on purpose: that exact split once
+   caused a real bug elsewhere (see .stage) where a same-specificity rule defined later silently
+   clobbered an earlier, viewport-scoped one. Using min() keeps one rule correct everywhere instead. */
+.chat-log{
+  flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px;
+  max-height:0; opacity:0; pointer-events:none;
+  transition:opacity .22s ease, max-height .4s var(--ease-out);
+}
+.chatpane.history-open .chat-log{ max-height:min(60vh, 420px); opacity:1; pointer-events:auto; }
 .msg{ max-width:94%; display:flex; flex-direction:column; gap:4px; animation:fade-in-up .25s ease both; }
 .msg.user{ align-self:flex-end; align-items:flex-end; }
 .msg.assistant{ align-self:flex-start; align-items:flex-start; }
@@ -319,6 +324,19 @@ input[type="text"]:focus, textarea:focus{
 .msg.user .bubble{ background:linear-gradient(115deg, var(--accent), var(--accent-2)); color:var(--accent-fg); border-bottom-right-radius:3px; }
 .msg.assistant .bubble{ background:var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:3px; }
 .msg .meta{ font-size:10.5px; color:var(--fg-muted); padding-inline:2px; }
+
+/* the current-turn view (chat-latest) restyles the SAME .msg/.bubble nodes to read as plain,
+   minimal text rather than classic chat bubbles -- chrome only reappears once a turn is archived
+   into chat-log (the history view), via the plain .msg/.bubble rules above. */
+.chat-latest .msg{ max-width:100%; animation:latest-pop .4s var(--ease-out) both; }
+.chat-latest .msg.user .bubble{
+  align-self:flex-end; max-width:88%; font-size:12px; line-height:1.45; color:var(--fg-muted);
+  background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:5px 10px;
+}
+.chat-latest .msg.assistant .bubble{
+  background:none; border:none; padding:0; font-size:13.5px; line-height:1.55; color:var(--fg);
+}
+@keyframes latest-pop{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
 .bubble .ex{ display:inline-block; margin-top:6px; }
 
 .chat-form{
@@ -357,7 +375,7 @@ input[type="text"]:focus, textarea:focus{
 /* viewer empty-state overlay */
 .viewer-hint{
   position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  color:#8fa0b3; font-size:13px; pointer-events:none; text-align:center; padding:20px;
+  color:var(--fg-muted); font-size:13px; pointer-events:none; text-align:center; padding:20px;
 }
 .viewer-hint[hidden]{ display:none; }
 
@@ -371,6 +389,12 @@ input[type="text"]:focus, textarea:focus{
 
 .designer-layout{ flex:1; min-height:0; display:grid; grid-template-columns:1fr 340px; }
 .designer-layout[hidden]{ display:none; }
+/* kept laid out at real size (not display:none) so its WebGL/sketcher canvases still initialize
+   correctly, just moved off-screen and made non-interactive -- used while a chat-triggered dock
+   runs the designer pipeline without the user ever asking to see it. */
+.designer-layout.designer-offscreen{
+  position:fixed; left:-9999px; top:0; width:1100px; height:760px; z-index:-1; opacity:0; pointer-events:none;
+}
 @media (max-width:859px){ .designer-layout{ display:flex; flex-direction:column; flex:none; } }
 
 .designer-sketch{ border-right:1px solid var(--border); background:var(--surface); }
@@ -389,10 +413,12 @@ input[type="text"]:focus, textarea:focus{
 .sketcher-host openchemlib-editor{ position:absolute; inset:0; width:100%; height:100%; }
 @media (max-width:859px){ .sketcher-host{ height:420px; } }
 
-.designer-viewer-wrap{ position:relative; height:220px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#05070a; }
+.designer-viewer-wrap{ position:relative; height:220px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#08051a; }
 .designer-viewer-wrap .viewer-hint{ font-size:12px; padding:14px; }
 
 .risk-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:6px; border-bottom:1px solid var(--border); font-size:13px; }
+.screen-row{ transition:background-color .15s ease; border-radius:6px; padding-inline:6px; margin-inline:-6px; }
+.screen-row:hover{ background:var(--surface-2); }
 .risk-row:last-child{ border-bottom:none; }
 
 /* scrollbar */
@@ -406,7 +432,8 @@ body::before{
   background:
     radial-gradient(640px 420px at 8% -8%, var(--accent-soft), transparent 60%),
     radial-gradient(560px 420px at 105% 10%, var(--accent-2-soft), transparent 60%),
-    radial-gradient(480px 360px at 50% 115%, var(--accent-2-soft), transparent 65%);
+    radial-gradient(480px 360px at 50% 115%, var(--accent-2-soft), transparent 65%),
+    radial-gradient(520px 400px at 50% 45%, var(--accent-gold-soft), transparent 72%);
   animation:drift-bg 26s ease-in-out infinite alternate;
 }
 /* faint lab-console grid texture, fixed behind the whole app */
@@ -471,13 +498,12 @@ body::after{
 .landing{
   position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
   background:var(--bg); padding:24px; opacity:1; visibility:visible;
-  transition:opacity .45s ease, visibility .45s ease;
+  transition:opacity .5s ease, visibility .5s ease, transform .5s var(--ease-out);
 }
 .landing.landing-hidden{ opacity:0; visibility:hidden; pointer-events:none; transform:scale(1.03); }
-.landing{ transition:opacity .5s ease, visibility .5s ease, transform .5s cubic-bezier(.16,1,.3,1); }
 .landing-inner{
   width:100%; max-width:620px; display:flex; flex-direction:column; align-items:center; gap:20px;
-  text-align:center; animation:fade-in-up .6s ease both;
+  text-align:center; animation:fade-in-up .6s var(--ease-out) both;
 }
 .landing-form, .landing-chips{ transition:opacity .2s ease; }
 .landing.is-working .landing-form, .landing.is-working .landing-chips{ display:none; }
@@ -643,7 +669,7 @@ body::after{
       <div class="chat-latest" id="chatLatest" hidden></div>
       <div class="chat-log" id="chatLog"></div>
       <form class="chat-form" id="chatForm">
-        <button type="button" class="history-btn" id="historyToggleBtn" aria-label="Show conversation history" title="Conversation history">
+        <button type="button" class="history-btn" id="historyToggleBtn" aria-label="Show conversation history" aria-expanded="false" title="Conversation history">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
         </button>
         <textarea id="chatInput" placeholder="Ask e.g. 'show the binding pocket'" rows="1"></textarea>
@@ -737,7 +763,12 @@ body::after{
     "PB","1PE","MPD","DMS","IPA","UNK","UNX","NH4","ACE","NME",
     // membrane-protein crystallization/cryo-EM additives: lipids, cholesterol analogs, detergents
     "CLR","CHS","Y01","OLA","OLB","OLC","OLZ","LMG","LHG","LPP","PLM","STE","MC3","PCW","POV",
-    "BOG","DDM","LDA","C8E","P33","PGE","UND","PEO","PE4","9YT","9Y2"]);
+    "BOG","DDM","LDA","C8E","P33","PGE","UND","PEO","PE4","9YT","9Y2",
+    // common biological cofactors: structurally real ligands, but the wrong "primary ligand" pick
+    // for docking a drug-like molecule into -- e.g. picking heme (HEM) over a real bound inhibitor
+    // on a structure that happens to have both. Prefer an actual drug-like co-crystallized ligand.
+    "HEM","HEC","HEA","HEB","NAD","NAI","NAP","NDP","FAD","FMN","SAM","SAH","COA","ACO",
+    "ADP","ATP","AMP","GDP","GTP","GNP","GSP","ANP","UDP","UTP","TPP","PLP","BIO","HEM2"]);
   var CHAIN_PALETTE = ["#2dd4bf","#f59e0b","#818cf8","#fb7185","#34d399","#60a5fa","#e879f9","#facc15","#fb923c","#4ade80"];
   var DEFAULT_PDB_ID = "1eve";
 
@@ -802,14 +833,30 @@ body::after{
   var OCL = null;                 // set once the designer module finishes loading
   var sketcherEl = null;
   var designerViewer = null;
+  var designerViewerRendered = false; // true once designerViewer.render() has run -- re-rendering on every analyzeSketch() call instead of updating leaks a WebGL context each time
   var lastDesignedSdf = null;     // most recently generated 3D structure, for "add to protein view"
   var lastDesignedHeavyAtoms = null; // heavy-atom count of that structure, for ligand efficiency
   var lastDockedPosePdb = null;   // most recent successful docking pose, re-shown after pocket views
   var lastDockedComplexPdb = null; // same pose + receptor as ONE structure, for real residue/H-bond detail
   var lastDockedForPdbId = null;  // which structure that pose belongs to
+  var lastDockedPoseChain = null; // chain letter the server gave the pose within lastDockedComplexPdb
 
   /* ============================== dom refs ============================== */
   var $ = function(id){ return document.getElementById(id); };
+  // Safety net for the many fire-and-forget async calls wired up below (quick-action chips, tag
+  // clicks, toggle buttons, etc.) that don't each carry their own .catch() -- without this, an
+  // error in one of them just vanishes into the console and the UI is left looking like nothing
+  // happened at all (stuck on "Working on it...", a disabled button, etc). This is a backstop, not
+  // a substitute for the specific try/catch blocks already in the functions that need a tailored
+  // error message.
+  window.addEventListener("unhandledrejection", function(ev){
+    console.error("Unhandled error:", ev.reason);
+    try{
+      if(typeof addMessage === "function"){
+        addMessage("assistant", "Something went wrong &mdash; " + esc((ev.reason && ev.reason.message) || String(ev.reason)) + ".");
+      }
+    } catch(e){ /* never let the error handler itself throw */ }
+  });
   var chatLog = $("chatLog"), chatForm = $("chatForm"), chatInput = $("chatInput"), sendBtn = $("sendBtn");
   var chatLatest = $("chatLatest"), historyToggleBtn = $("historyToggleBtn");
   var searchInput = $("searchInput"), searchBtn = $("searchBtn");
@@ -847,31 +894,80 @@ body::after{
     return res.json();
   }
 
+  // Shared by both call sites below (single dock + batch screening). On a static host with no
+  // Python backend (e.g. the GitHub Pages demo), a POST to /api/dock never reaches real server code
+  // -- it comes back as a non-JSON error page (the exact status varies by host), and res.json() on
+  // that throws an ugly "Unexpected token '<'" instead of a message anyone would want to read. The
+  // real signal that no backend answered is the missing JSON body, not any particular status code.
+  async function postDockRequest(payload){
+    var res = await fetch("/api/dock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var contentType = res.headers.get("content-type") || "";
+    if(contentType.indexOf("json") === -1){
+      throw new Error("docking isn't available in this hosted demo -- it needs the local Python/Vina backend. Clone the repo and run it locally to try this");
+    }
+    var data = await res.json();
+    if(!res.ok) throw new Error(data.error || ("request failed (" + res.status + ")"));
+    return data;
+  }
+
+  // Best-effort local-LLM assist (via Ollama, proxied through server.py's /api/llm-route so no
+  // extra CORS setup is needed): asks a small local model to rewrite free-form phrasing the
+  // deterministic router didn't recognize into one of its known command forms. Returns null on
+  // ANY failure (Ollama not installed/running, model not pulled, timeout, bad response) -- this
+  // must never block or break the chat router, which already works without it.
+  async function normalizeWithLLM(text){
+    var controller = new AbortController();
+    var timer = setTimeout(function(){ controller.abort(); }, 6000);
+    try{
+      var context = { pdbId: null, title: null, chains: [], ligands: [] };
+      if(entryFacts){
+        context.pdbId = entryFacts.id;
+        context.title = entryFacts.title;
+        context.chains = entryFacts.chains.map(function(c){ return c.chain; });
+        context.ligands = entryFacts.ligands.map(function(l){ return l.code; });
+      }
+      var data = await fetchJSON("/api/llm-route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, context: context }),
+        signal: controller.signal
+      });
+      return data.normalized || null;
+    } catch(err){
+      return null; // Ollama unavailable, timed out, or errored -- silent fallback, by design
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /* ============================== chat log ============================== */
-  // Only the latest exchange renders by default (chatLatest, a plain-text card above the
-  // composer); the full back-and-forth still accumulates in chatLog, revealed via the history toggle.
-  var chatLatestPair = { user: null, assistant: null };
-  function renderLatest(){
-    if(!chatLatestPair.user && !chatLatestPair.assistant){ chatLatest.hidden = true; return; }
-    chatLatest.hidden = false;
-    chatLatest.innerHTML =
-      (chatLatestPair.user ? '<div class="latest-q">' + chatLatestPair.user + '</div>' : "") +
-      (chatLatestPair.assistant ? '<div class="latest-a">' + chatLatestPair.assistant + '</div>' : "");
-    chatLatest.scrollTop = chatLatest.scrollHeight;
+  // Only the current turn renders by default, in chatLatest -- a slim card above the composer.
+  // Older turns live in chatLog, revealed via the history toggle. These are the SAME DOM nodes
+  // moved between the two containers (not a separate html-string snapshot): a new user message
+  // archives the previous turn's nodes into chatLog wholesale, so (a) a turn with several assistant
+  // replies in a row all stay visible instead of only the last one overwriting the rest, and
+  // (b) anything appended to a bubble after the fact (e.g. addExampleChips) is still the live node,
+  // so it shows up in whichever container currently holds it.
+  function archiveLatestTurn(){
+    while(chatLatest.firstChild) chatLog.appendChild(chatLatest.firstChild);
   }
   function addMessage(role, html, opts){
     opts = opts || {};
+    if(role === "user") archiveLatestTurn();
     var wrap = document.createElement("div");
     wrap.className = "msg " + role;
     var bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = html;
     wrap.appendChild(bubble);
-    chatLog.appendChild(wrap);
-    chatLog.scrollTop = chatLog.scrollHeight;
-    if(role === "user"){ chatLatestPair = { user: html, assistant: null }; }
-    else { chatLatestPair.assistant = html; }
-    renderLatest();
+    chatLatest.appendChild(wrap);
+    chatLatest.hidden = false;
+    chatLatest.scrollTop = chatLatest.scrollHeight;
+    if(chatPane.classList.contains("history-open")) chatLog.scrollTop = chatLog.scrollHeight;
     return bubble;
   }
   function addLoadingMessage(text){
@@ -998,7 +1094,7 @@ body::after{
     var ligands = [];
     mols.forEach(function(m){
       if(m.molecule_type && m.molecule_type.indexOf("polypeptide") === 0 || m.molecule_type === "polyribonucleotide" || m.molecule_type === "polydeoxyribonucleotide"){
-        (m.in_chains || []).forEach(function(c){ chains.push({ chain: c, name: (m.molecule_name||[])[0] || "Polymer" }); });
+        (m.in_chains || []).forEach(function(c){ chains.push({ chain: c, name: (m.molecule_name||[])[0] || "Polymer", length: m.length || null }); });
         (m.source || []).forEach(function(s){ if(s.organism_scientific_name) organismSet[s.organism_scientific_name] = true; });
         (m.gene_name || []).forEach(function(g){ if(g) geneSet[g] = true; });
       } else if(m.molecule_type === "bound"){
@@ -1128,7 +1224,7 @@ body::after{
       entryFacts = facts;
       pocketModeActive = false;
       customDataActive = false;
-      if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; }
+      if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null; }
       renderFacts(facts);
       viewerHint.hidden = true;
       if(!opts.silent){
@@ -1146,12 +1242,17 @@ body::after{
     }
   }
 
+  // Returns true only when a structure was actually (successfully) loaded as a result of this
+  // call, false otherwise -- callers that chain more work onto "a structure is now loaded" (like
+  // the dock workflow) must check THIS, not currentPdbId alone, since currentPdbId stays whatever
+  // it was before on a failed search and would otherwise look like success carried over from an
+  // unrelated, previously-loaded structure.
   async function searchAndLoad(query){
     query = query.trim();
-    if(!query) return;
+    if(!query) return false;
     if(looksLikePdbId(query)){
       var ok = await fetchJSON("https://data.rcsb.org/rest/v1/core/entry/" + query.toLowerCase()).then(function(){return true;}).catch(function(){return false;});
-      if(ok){ await loadPdbId(query); return; }
+      if(ok){ var loaded = await loadPdbId(query); return !!loaded; }
     }
     var loading = addLoadingMessage("Searching for '" + query + "'");
     try{
@@ -1159,18 +1260,20 @@ body::after{
       loading.parentElement.remove();
       if(!ids.length){
         addMessage("assistant", "I couldn't find a structure matching '" + esc(query) + "'. Try a different name, or a PDB ID directly.");
-        return;
+        return false;
       }
       var top = ids[0];
       var alts = ids.slice(1, 4);
-      await loadPdbId(top);
+      var topLoaded = await loadPdbId(top);
       if(alts.length){
         var bubble = addMessage("assistant", "Other matches for '" + esc(query) + "':");
         addExampleChips(bubble, alts.map(function(a){ return {label: a, value: a}; }), function(id){ searchAndLoad(id); });
       }
+      return !!topLoaded;
     } catch(err){
       loading.parentElement.remove();
       addMessage("assistant", "Search failed  -  " + esc(err.message) + ".");
+      return false;
     }
   }
 
@@ -1187,7 +1290,7 @@ body::after{
       entryFacts = null;
       customDataActive = true;
       pocketModeActive = false;
-      lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null;
+      lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null;
       currentEntry.innerHTML = '<b>' + esc(file.name) + '</b> &middot; local file';
       factsSection.hidden = true; ligandSection.hidden = true; chainSection.hidden = true;
       viewerHint.hidden = true;
@@ -1208,11 +1311,14 @@ body::after{
   }
 
   function parseResidueRange(text){
+    // requires a space before the chain letter (and a word boundary after) so "residue 57 chains"
+    // or any other trailing plural "s" can't be misread as a one-letter chain id.
+    var chainM = text.match(/chain\s+([a-z0-9])\b/i);
     var m = text.match(/residues?\s*(\d+)\s*(?:-|to|through|-)\s*(\d+)/i) || text.match(/residues?\s*(\d+)/i);
-    var chainM = text.match(/chain\s*([a-z0-9])/i);
     if(m){
       var start = parseInt(m[1], 10);
       var end = m[2] ? parseInt(m[2], 10) : start;
+      if(end < start){ var tmp = start; start = end; end = tmp; } // "residues 110-100" -- just as valid, backwards
       return { start: start, end: end, chain: chainM ? chainM[1].toUpperCase() : null, aa: null };
     }
     // compact amino-acid-code form, e.g. "Tyr453", "Y453", "Tyr 453", "Tyr-453" -- how residues are
@@ -1222,7 +1328,7 @@ body::after{
       return { start: parseInt(aa3Match[2], 10), end: parseInt(aa3Match[2], 10),
         chain: chainM ? chainM[1].toUpperCase() : null, aa: aa3Match[1].toUpperCase() };
     }
-    var aa1Match = text.match(/\b([ARNDCQEGHILKMFPSTWVY])[\s-]?(\d{1,4})\b/);
+    var aa1Match = text.match(/\b([ARNDCQEGHILKMFPSTWVY])[\s-]?(\d{1,4})\b/i);
     if(aa1Match){
       return { start: parseInt(aa1Match[2], 10), end: parseInt(aa1Match[2], 10),
         chain: chainM ? chainM[1].toUpperCase() : null, aa: AA1_TO_AA3[aa1Match[1].toUpperCase()] };
@@ -1257,8 +1363,11 @@ body::after{
         // SAME loaded structure -- it can't relate our docked molecule (added as a separate
         // structure) to the receptor. So instead we load ONE combined structure (receptor + our
         // docked pose, built server-side; the native ligand was never part of it), select our
-        // pose by its chain ("Z", assigned server-side), and hand that loci to the same
-        // structure-focus manager ligandView itself uses, to get real residues + H-bonds.
+        // pose by its chain (assigned server-side -- usually "Z", but the server picks a letter
+        // not already used by the receptor, so this must use that exact value, not a hardcoded
+        // one that could collide with one of the receptor's own chains on some entries), and hand
+        // that loci to the same structure-focus manager ligandView itself uses, for residues + H-bonds.
+        var poseChain = lastDockedPoseChain || "Z";
         var complexBlobUrl = URL.createObjectURL(new Blob([lastDockedComplexPdb], { type: "text/plain" }));
         await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, visualStyle: "cartoon" }, true);
         pocketModeActive = true;
@@ -1278,10 +1387,10 @@ body::after{
           }, 1200);
         });
         try {
-          var dockedLoci = viewerInstance.getLociForParams([{ auth_asym_id: "Z" }]);
+          var dockedLoci = viewerInstance.getLociForParams([{ auth_asym_id: poseChain }]);
           await viewerInstance.plugin.managers.structure.focus.setFromLoci(dockedLoci);
         } catch(e){ /* non-critical -- camera focus below still works even if this fails */ }
-        try { await viewerInstance.visual.focus([{ auth_asym_id: "Z" }]); } catch(e){ /* non-critical */ }
+        try { await viewerInstance.visual.focus([{ auth_asym_id: poseChain }]); } catch(e){ /* non-critical */ }
         loading.parentElement.remove();
         addMessage("assistant", "Here's your docked molecule in the <b>" + esc(lig.code) + "</b> pocket, with the surrounding residues (within 5 Å) and their hydrogen bonds to it shown  -  the native ligand (and any other bound molecules) are hidden so only your own structure shows.");
       } else {
@@ -1303,12 +1412,34 @@ body::after{
     }
   }
 
+  // Best-effort existence check, not a precise one: PDB residue numbering can have gaps/offsets
+  // relative to the plain sequence length PDBe reports, so this only ever catches residue numbers
+  // that are *clearly* out of range (e.g. 9999 on a 543-residue chain) -- it never second-guesses
+  // a number that's merely in the right ballpark, to avoid false "that's wrong" claims when the
+  // tool's own notion of range is the imprecise one. Returns null (nothing to report) for uploaded
+  // files, where there's no authoritative chain list to check against at all.
+  function chainRangeProblem(chain, start, end){
+    if(customDataActive || !entryFacts) return null;
+    var ci = entryFacts.chains.filter(function(c){ return c.chain === chain; })[0];
+    if(!ci){
+      var known = entryFacts.chains.map(function(c){ return c.chain; }).join(", ") || "none found";
+      return "chain <b>" + esc(chain) + "</b> doesn't exist in this structure. Chains here: <b>" + esc(known) + "</b>.";
+    }
+    if(ci.length && (start > ci.length + 50 || end > ci.length + 50)){
+      return "residue " + (start === end ? start : start + "-" + end) + " looks out of range for chain <b>" + esc(chain) +
+        "</b> (~" + ci.length + " residues).";
+    }
+    return null;
+  }
+
   async function highlightResidues(text){
     if(!need()) return;
     var r = parseResidueRange(text);
     if(!r){ addMessage("assistant", "Tell me which residue(s), e.g. 'highlight residues 100-110' or 'highlight residue 57 chain A'."); return; }
-    await restoreFullStructure();
     var chain = r.chain || defaultChain();
+    var problem = chainRangeProblem(chain, r.start, r.end);
+    if(problem){ addMessage("assistant", "I can't highlight that &mdash; " + problem); return; }
+    await restoreFullStructure();
     try{
       await viewerInstance.visual.clearSelection();
       await viewerInstance.visual.select({
@@ -1326,8 +1457,10 @@ body::after{
 
   async function highlightChain(text){
     if(!need()) return;
-    var m = text.match(/chain\s*([a-z0-9])/i);
+    var m = text.match(/chain\s+([a-z0-9])\b/i);
     var chain = m ? m[1].toUpperCase() : defaultChain();
+    var problem = chainRangeProblem(chain, 1, 1);
+    if(problem){ addMessage("assistant", "I can't highlight that &mdash; " + problem); return; }
     await restoreFullStructure();
     try{
       await viewerInstance.visual.clearSelection();
@@ -1415,9 +1548,9 @@ body::after{
     } else if(/method|technique|how was .* (solved|determined)/.test(text)){
       addMessage("assistant", "Determined by <b>" + esc(f.method) + "</b>" + (f.resolution ? " at " + f.resolution.toFixed(2) + " Å" : "") + ".");
     } else if(/chain/.test(text)){
-      addMessage("assistant", f.chains.length ? "Chains: <b>" + f.chains.map(function(c){return c.chain+" ("+titleCase(c.name)+")";}).join(", ") + "</b>." : "No polymer chain info available.");
+      addMessage("assistant", f.chains.length ? f.chains.length + " chain" + (f.chains.length>1?"s":"") + ": <b>" + f.chains.map(function(c){return esc(c.chain)+" ("+esc(titleCase(c.name))+")";}).join(", ") + "</b>." : "No polymer chain info available.");
     } else if(/ligand|inhibitor|drug|bound|compound/.test(text)){
-      addMessage("assistant", f.ligands.length ? "Bound ligands: <b>" + f.ligands.map(function(l){return l.code+"  -  "+titleCase(l.name);}).join("; ") + "</b>." : "No non-water ligands are bound in this entry.");
+      addMessage("assistant", f.ligands.length ? "Bound ligands: <b>" + f.ligands.map(function(l){return esc(l.code)+"  -  "+esc(titleCase(l.name));}).join("; ") + "</b>." : "No non-water ligands are bound in this entry.");
     } else {
       var lig = primaryLigand(f);
       addMessage("assistant", "<b>" + esc(f.id) + "</b>: " + esc(titleCase(f.title.toLowerCase())) + ". " +
@@ -1439,40 +1572,73 @@ body::after{
       "&bull; <b>'hide water'</b> / 'show water' / 'hide ligand'<br>" +
       "&bull; <b>'reset'</b>  -  back to the default view<br>" +
       "&bull; Ask facts: <b>'what's the resolution'</b>, 'what organism is this from', 'what ligands are bound'<br>" +
+      "&bull; <b>'dock aspirin in this'</b>  -  design/look up a molecule and dock it into the loaded structure<br>" +
+      "&bull; <b>'screen aspirin, ibuprofen, caffeine'</b>  -  dock several candidates and rank them<br>" +
       "&bull; To load something new: <b>'load 1CBS'</b> or just type a protein's name"
     );
   }
 
   /* ============================== intent router ============================== */
-  async function runCommand(raw){
-    var text = raw.trim();
-    if(!text) return;
-    addMessage("user", esc(text));
+  // Shared by the chat bar, the landing box and the drawer search -- strips a leading "load"/
+  // "show me"/etc (optionally behind "please"/"can you") and returns what's left, or null if
+  // the text doesn't start with a recognized lead-in at all. One definition used everywhere,
+  // instead of three separately-maintained, inconsistent copies of the same regex.
+  function stripLoadVerb(text){
+    var m = text.match(/^(please\s+|can you\s+|could you\s+)?(load|open|show me|show|display|find me|find|get me|get|pull up|bring up|fetch|view|search for|search)\s+/i);
+    return m ? text.slice(m[0].length) : null;
+  }
+  // A small, deliberately conservative check for whether a bare phrase (no lead-in verb) reads
+  // like someone just typing a protein/gene name to load -- vs. an ordinary sentence/question
+  // that happens not to match any recognized command ("what's the weather today", "zoom in",
+  // "make it blue"). RCSB's full-text search is fuzzy enough to return *something* for almost
+  // any input, so without this check any unrecognized text silently replaces whatever's loaded.
+  var SEARCH_SENTENCE_WORDS = /\b(what|why|how|when|where|who|whom|which|is|are|am|was|were|do|does|did|can|could|would|should|will|shall|please|thanks|thank|sorry|weather|today|tomorrow|yesterday|zoom|make|blue|red|green|yellow|sky|friend)\b/i;
+  function looksLikeLoadableName(text){
+    if(/[?!]/.test(text)) return false;
+    if(text.trim().split(/\s+/).length > 4) return false;
+    if(SEARCH_SENTENCE_WORDS.test(text)) return false;
+    return true;
+  }
+
+  // Tries every specific, deterministic intent this app knows about. Returns true (and has already
+  // dispatched to the right handler) the moment one matches, or false if NONE of them matched --
+  // callers decide what "nothing specific matched" should mean (ask a local LLM to rephrase it and
+  // try again, fall back to a structure search, or give up), this function only ever recognizes.
+  function dispatchKnownIntent(text){
     var low = text.toLowerCase();
 
-    if(/^\/?help\b|what can you do|^commands?$/.test(low)) return showHelp();
-    if(/^(hi|hello|hey)\b/.test(low) && low.length < 16){
+    if(/^\/?help\b|what can you do|^commands?$/.test(low)){ showHelp(); return true; }
+    if(/^(hi|hello|hey)\b/.test(low)){
       addMessage("assistant", "Hi! Load a protein (left panel, or just tell me its name) and ask me to show you around it.");
-      return;
+      return true;
     }
-    if(/^(load|open)\b/.test(low)){
-      return searchAndLoad(text.replace(/^(load|open)\s+/i, ""));
-    }
+    // Checked before any load short-circuit, so "open the designer" / "load the designer" opens
+    // the designer instead of searching RCSB for "the designer".
+    if(/molecule designer|design (a |)molecule|open (the |)designer|sketch(er)?/.test(low)){ setDesignerView(true); return true; }
+    // Deliberately NOT stripping a leading verb this early: stripLoadVerb's list includes "show"/
+    // "show me"/"find"/"display", and several of the specific intents below are themselves phrased
+    // that way ("show the binding pocket", "show water", "find residue 57") -- stripping first would
+    // swallow all of those into a structure search before they ever reach their real handler. The
+    // verb is only stripped in the fallback at the bottom, once nothing more specific has matched.
     var dockCmd = parseDockCommand(text);
-    if(dockCmd) return runDockWorkflow(dockCmd.ligand, dockCmd.target);
-    if(/pocket|active site|binding site|where.*bind/.test(low)) return showPocket(text);
-    if(/stop (spin|rotat)|freeze/.test(low)) return toggleSpin(false);
-    if(/\bspin\b|\brotate\b/.test(low)) return toggleSpin(true);
-    if(/molecular.?surface|\bsurface\b/.test(low)) return setVisualStyle("molecular-surface", "surface");
-    if(/\bcartoon\b|\bribbon\b/.test(low)) return setVisualStyle("cartoon", "cartoon");
-    if(/ball.?and.?stick|\bsticks?\b/.test(low)) return setVisualStyle("ball-and-stick", "ball-and-stick");
-    if(/spacefill|space.?fill|\bcpk\b/.test(low)) return setVisualStyle("spacefill", "spacefill");
-    if(/color by chain|colour by chain|color.*chains|rainbow/.test(low)) return colorByChain();
-    if(/hide water|remove water/.test(low)) return toggleWater(false);
-    if(/show water/.test(low)) return toggleWater(true);
-    if(/hide (ligand|hetero)/.test(low)) return toggleHet(false);
-    if(/show (ligand|hetero)/.test(low) && !/pocket/.test(low)) return toggleHet(true);
-    if(/^reset|clear (selection|view)|default view/.test(low)) return resetView();
+    if(dockCmd){ runDockWorkflow(dockCmd.ligand, dockCmd.target); return true; }
+    // Checked before the pocket keyword check below: "screen X against the pocket" contains the
+    // literal word "pocket", which would otherwise match that branch first.
+    var screenCmd = parseScreenCommand(text);
+    if(screenCmd){ runScreeningWorkflow(screenCmd); return true; }
+    if(/pocket|active site|binding site|where.*bind/.test(low)){ showPocket(text); return true; }
+    if(/^stop\b|stop (spin|rotat)|freeze/.test(low)){ toggleSpin(false); return true; }
+    if(/\bspin\b|\brotate\b/.test(low)){ toggleSpin(true); return true; }
+    if(/molecular.?surface|\bsurface\b/.test(low)){ setVisualStyle("molecular-surface", "surface"); return true; }
+    if(/\bcartoon\b|\bribbon\b/.test(low)){ setVisualStyle("cartoon", "cartoon"); return true; }
+    if(/ball.?and.?stick|\bsticks?\b/.test(low)){ setVisualStyle("ball-and-stick", "ball-and-stick"); return true; }
+    if(/spacefill|space.?fill|\bcpk\b/.test(low)){ setVisualStyle("spacefill", "spacefill"); return true; }
+    if(/color by chain|colour by chain|color.*chains|rainbow/.test(low)){ colorByChain(); return true; }
+    if(/hide water|remove water/.test(low)){ toggleWater(false); return true; }
+    if(/show water/.test(low)){ toggleWater(true); return true; }
+    if(/hide (ligand|hetero)/.test(low)){ toggleHet(false); return true; }
+    if(/show (ligand|hetero)/.test(low) && !/pocket/.test(low)){ toggleHet(true); return true; }
+    if(/^reset|clear (selection|view)|default view/.test(low)){ resetView(); return true; }
     // amino-acid-coded residue reference (e.g. "find Leu 362 on chain R", "find me Tyr453", "Y453") --
     // checked early and before the chain/facts branches below, both of which would otherwise swallow
     // this first ("on chain R" alone looks like a chain-highlight or "which chains" facts question).
@@ -1480,16 +1646,37 @@ body::after{
     // well be a protein name/gene like "ARG1") still falls through to a normal structure search.
     if(currentPdbId || customDataActive){
       var aaRef = parseResidueRange(text);
-      if(aaRef && aaRef.aa) return highlightResidues(text);
+      if(aaRef && aaRef.aa){ highlightResidues(text); return true; }
     }
-    if(/chain\s*[a-z0-9]/.test(low) && /highlight|show|color|colour/.test(low) && !/residue/.test(low)) return highlightChain(text);
-    if(/residue/.test(low)) return highlightResidues(text);
-    if(/resolution|organism|species|method|technique|what ligand|inhibitor|bound|how many chain|\bchains?\b|about this|summary|tell me about/.test(low)) return answerFacts(low);
-    if(/molecule designer|design (a |)molecule|open (the |)designer|sketch(er)?/.test(low)) return setDesignerView(true);
+    // require at least one space before the chain letter (and a word boundary after it) so
+    // "chains" (the plural, with no space) isn't misread as chain "s" -- it now falls through
+    // to the \bchains?\b facts branch below, as intended.
+    if(/chain\s+[a-z0-9]\b/.test(low) && /highlight|show|color|colour/.test(low) && !/residue/.test(low)){ highlightChain(text); return true; }
+    if(/residue/.test(low)){ highlightResidues(text); return true; }
+    if(/resolution|organism|species|method|technique|what ligand|inhibitor|bound|how many chain|\bchains?\b|about this|summary|tell me about/.test(low)){ answerFacts(low); return true; }
+    return false;
+  }
 
-    // fallback: treat as a load-by-name/id request
-    var stripped = text.replace(/^(show me|show|display|find|get|search for|search)\s+/i, "");
-    if(stripped.length){ return searchAndLoad(stripped); }
+  async function runCommand(raw){
+    var text = raw.trim();
+    if(!text) return;
+    addMessage("user", esc(text));
+    if(dispatchKnownIntent(text)) return;
+
+    // Nothing matched a known intent. Before falling back to "treat it as a protein name" (which
+    // can silently misfire a bogus search on an oddly-phrased real command, e.g. "turn the
+    // structure around" meaning spin), try asking a local LLM to rewrite it into one of the forms
+    // dispatchKnownIntent understands, then try again ONCE. This is pure best-effort: if Ollama
+    // isn't installed/running, or the normalization doesn't help, this is a silent no-op and
+    // behavior falls through to exactly what it was before this feature existed.
+    var normalized = await normalizeWithLLM(text);
+    if(normalized && normalized.trim().toLowerCase() !== text.toLowerCase()){
+      if(dispatchKnownIntent(normalized.trim())) return;
+    }
+
+    var stripped = stripLoadVerb(text);
+    if(stripped !== null) return searchAndLoad(stripped); // explicit lead verb -- trust it over the sentence heuristic below
+    if(looksLikeLoadableName(text)) return searchAndLoad(text);
     addMessage("assistant", "I'm not sure what you mean. Type 'help' to see what I can do.");
   }
 
@@ -1497,7 +1684,18 @@ body::after{
   var RISK_LABELS = { 0: "unknown", 1: "no", 2: "low", 3: "high" };
   var RISK_NAMES = ["Mutagenicity", "Tumorigenicity", "Irritating effects", "Reproductive effects"];
 
-  function setDesignerView(showDesigner){
+  // silent=true keeps the designer running (so analyzeSketch/dockIntoPocket still work) without
+  // ever switching the user's visible viewport to it -- used by the chat/search/landing dock
+  // workflow, which the user triggered without asking to see the sketcher at all.
+  function setDesignerView(showDesigner, silent){
+    if(silent){
+      designerView.hidden = false;
+      designerView.classList.toggle("designer-offscreen", showDesigner);
+      if(!showDesigner) designerView.hidden = true;
+      if(showDesigner) initMoleculeDesigner();
+      return;
+    }
+    designerView.classList.remove("designer-offscreen");
     proteinLayout.hidden = showDesigner;
     designerView.hidden = !showDesigner;
     viewToggleBtn.textContent = showDesigner ? "Protein viewer" : "Molecule designer";
@@ -1599,13 +1797,22 @@ body::after{
       lastDesignedHeavyAtoms = propMol.getAllAtoms();
       var blobUrl = URL.createObjectURL(new Blob([sdf], { type: "text/plain" }));
 
-      await designerViewer.render(designerViewerContainer, {
-        customData: { url: blobUrl, format: "sdf", binary: false },
-        bgColor: { r: 5, g: 7, b: 10 },
-        hideControls: true,
-        hideCanvasControls: ["controlToggle", "controlInfo", "selection", "animation", "trajectory"],
-        visualStyle: "ball-and-stick"
-      });
+      // .render() creates a fresh WebGL context each time it's called -- fine the first time, but
+      // calling it again on every redesign leaks a context per iteration (browsers cap how many can
+      // be live at once). Only the very first render actually needs it; afterwards the same context
+      // is reused via visual.update() with a full reload (true), just like the protein viewer does.
+      if(!designerViewerRendered){
+        await designerViewer.render(designerViewerContainer, {
+          customData: { url: blobUrl, format: "sdf", binary: false },
+          bgColor: { r: 5, g: 7, b: 10 },
+          hideControls: true,
+          hideCanvasControls: ["controlToggle", "controlInfo", "selection", "animation", "trajectory"],
+          visualStyle: "ball-and-stick"
+        });
+        designerViewerRendered = true;
+      } else {
+        await designerViewer.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false }, visualStyle: "ball-and-stick" }, true);
+      }
       designerViewerHint.hidden = true;
       designerCompareSection.hidden = !(currentPdbId || customDataActive);
     } catch(err){
@@ -1686,10 +1893,17 @@ body::after{
     }
   }
 
-  async function dockIntoPocket(){
+  // expectedPdbId: when passed, the dock result is discarded (not applied to the viewer) if
+  // currentPdbId has changed by the time the (30-90s) request resolves -- otherwise a structure
+  // switch made mid-dock would get a docked pose from a completely different protein overlaid on it.
+  async function dockIntoPocket(expectedPdbId, silent){
     if(!lastDesignedSdf) return;
     if(!currentPdbId || customDataActive){
       dockStatus.textContent = "Docking needs a protein loaded by PDB ID (not an uploaded file) with a bound ligand to center the search on.";
+      return;
+    }
+    if(expectedPdbId && currentPdbId !== expectedPdbId){
+      dockStatus.textContent = "A different structure was loaded in the meantime, so this dock was stopped.";
       return;
     }
     var lig = primaryLigand(entryFacts);
@@ -1697,17 +1911,18 @@ body::after{
       dockStatus.textContent = "This structure has no bound ligand to center the search box on.";
       return;
     }
+    var dockedPdbId = currentPdbId;
     dockBtn.disabled = true;
     dockResults.innerHTML = "";
     dockStatus.textContent = "Docking with AutoDock Vina against the " + lig.code + " pocket... this can take 30-90 seconds.";
     try{
-      var res = await fetch("/api/dock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pdbId: currentPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf })
-      });
-      var data = await res.json();
-      if(!res.ok) throw new Error(data.error || ("request failed (" + res.status + ")"));
+      var data = await postDockRequest({ pdbId: dockedPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf });
+      if(currentPdbId !== dockedPdbId){
+        dockStatus.textContent = "Docking finished, but a different structure is loaded now -- result discarded.";
+        addMessage("assistant", "The dock into <b>" + esc(dockedPdbId.toUpperCase()) + "</b> finished, but you've since loaded a different structure, so I didn't apply it. Ask me to dock again if you still want that result.");
+        setDesignerView(false, silent);
+        return;
+      }
 
       dockStatus.textContent = "Docked in " + data.elapsedSeconds + "s against the " + esc(lig.code) + " pocket.";
       dockResults.innerHTML = data.poses.map(function(p){
@@ -1716,10 +1931,11 @@ body::after{
 
       lastDockedPosePdb = data.bestPosePdb;
       lastDockedComplexPdb = data.complexPdb;
+      lastDockedPoseChain = data.poseChain || null;
       lastDockedForPdbId = currentPdbId;
       var blobUrl = URL.createObjectURL(new Blob([data.bestPosePdb], { type: "text/plain" }));
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
-      setDesignerView(false);
+      setDesignerView(false, silent);
 
       var best = data.poses[0];
       var le = (lastDesignedHeavyAtoms && lastDesignedHeavyAtoms > 0) ? (-best.affinity / lastDesignedHeavyAtoms) : null;
@@ -1756,7 +1972,7 @@ body::after{
       // The designer pane (where dockStatus lives) is never shown when this runs from the clean
       // landing-screen flow -- without this, a failure here would leave the user looking at the
       // last-loaded structure with silence, no visible error anywhere.
-      setDesignerView(false);
+      setDesignerView(false, silent);
       addMessage("assistant", "Docking failed &mdash; " + esc(err.message) + ".");
     } finally {
       dockBtn.disabled = false;
@@ -1793,9 +2009,13 @@ body::after{
     // Not one of our built-in examples -- fall back to PubChem's free public name lookup (no API key,
     // same kind of public REST service this app already uses for RCSB/ChEMBL data).
     try{
-      var data = await fetchJSON("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(name) + "/property/CanonicalSMILES/JSON");
-      var props = data && data.PropertyTable && data.PropertyTable.Properties;
-      return (props && props[0] && props[0].CanonicalSMILES) || null;
+      // PubChem renamed/retired "CanonicalSMILES" -- that property key now silently comes back
+      // as "ConnectivitySMILES" in the response (no error, so this previously always returned
+      // null and looked like "ligand not found"). IsomericSMILES is listed first since it keeps
+      // stereochemistry, which can matter for how a molecule actually docks.
+      var data = await fetchJSON("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(name) + "/property/IsomericSMILES,ConnectivitySMILES,CanonicalSMILES/JSON");
+      var p = data && data.PropertyTable && data.PropertyTable.Properties && data.PropertyTable.Properties[0];
+      return (p && (p.IsomericSMILES || p.ConnectivitySMILES || p.CanonicalSMILES || p.SMILES)) || null;
     } catch(err){
       return null;
     }
@@ -1806,11 +2026,17 @@ body::after{
     addMessage("assistant", "On it &mdash; finding the <b>" + esc(targetName) + "</b>, pulling up <b>" + esc(ligandName) +
       "</b>, and docking them together. This can take 30-90 seconds.");
     status("Finding the " + targetName + "...");
-    await searchAndLoad(targetName);
-    if(!currentPdbId){
+    // Checks searchAndLoad's own success/failure return, not currentPdbId -- on a failed search
+    // currentPdbId is left exactly as it was before, so checking it alone would (and used to)
+    // silently dock the new ligand into whatever UNRELATED structure happened to already be loaded.
+    var found = await searchAndLoad(targetName);
+    if(!found){
       addMessage("assistant", "I couldn't find a structure for '" + esc(targetName) + "', so I can't dock " + esc(ligandName) + " yet. Try loading a specific PDB ID instead.");
       return;
     }
+    // Captured now (right after the target actually loaded) so the dock-result application below
+    // can bail out if the user loads something else while the (slow) steps that follow are in flight.
+    var targetPdbId = currentPdbId;
     if(!primaryLigand(entryFacts)){
       addMessage("assistant", "<b>" + esc(entryFacts.id) + "</b> doesn't have a bound ligand for Vina to center its search on, so I can't dock into it automatically. Try a different structure of the same target, co-crystallized with a ligand.");
       return;
@@ -1823,14 +2049,21 @@ body::after{
       addMessage("assistant", "I couldn't find a structure for '" + esc(ligandName) + "'. Try sketching it yourself in the Molecule Designer instead.");
       return;
     }
-    // Runs the designer pipeline on the (currently invisible, if called from the landing screen)
-    // app -- the caller keeps its own loading UI up front until this whole function resolves, so none
-    // of these intermediate view switches are ever seen; only the final docked result is revealed.
-    setDesignerView(true);
+    // Runs the designer pipeline off-screen (never switches the visible layout to the sketcher) --
+    // this is triggered by a chat/search/landing dock request, not by the user asking to open the
+    // designer, so the viewport the user is looking at should never change until there's a real
+    // result (or error) to show.
+    setDesignerView(true, /*silent=*/true);
     try{
       await initMoleculeDesigner();
     } catch(err){
       addMessage("assistant", "The molecule designer failed to start, so I can't dock " + esc(ligandName) + " automatically.");
+      setDesignerView(false, true);
+      return;
+    }
+    if(currentPdbId !== targetPdbId){
+      addMessage("assistant", "Stopped the dock into <b>" + esc(targetName) + "</b> &mdash; a different structure was loaded in the meantime.");
+      setDesignerView(false, true);
       return;
     }
     sketcherEl.setMolecule(OCL.Molecule.fromSmiles(smiles));
@@ -1838,10 +2071,154 @@ body::after{
     await analyzeSketch();
     if(!lastDesignedSdf){
       addMessage("assistant", "Couldn't generate a 3D structure for " + esc(ligandName) + ".");
+      setDesignerView(false, true);
       return;
     }
-    status("Docking with AutoDock Vina&hellip; this can take 30-90 seconds.");
-    await dockIntoPocket(); // on success this switches back to the protein viewer and posts the results
+    if(currentPdbId !== targetPdbId){
+      addMessage("assistant", "Stopped the dock into <b>" + esc(targetName) + "</b> &mdash; a different structure was loaded in the meantime.");
+      setDesignerView(false, true);
+      return;
+    }
+    status("Docking with AutoDock Vina… this can take 30-90 seconds.");
+    await dockIntoPocket(targetPdbId, true); // on success this switches back to the protein viewer and posts the results
+  }
+
+  /* ============================== batch virtual screening ============================== */
+  // Generates a 3D conformer SDF straight from an OCL.Molecule -- the same technique analyzeSketch
+  // uses on whatever's in the sketcher, factored out here so the screening pipeline below can
+  // generate one for each candidate without touching the sketcher UI at all.
+  function generateConformerSdf(mol){
+    var compact = mol.getCompactCopy();
+    var heavyAtoms = compact.getAllAtoms();
+    var conf = new OCL.ConformerGenerator(compact).getOneConformerAsMolecule(compact);
+    if(!conf) throw new Error("couldn't generate a 3D conformer for this structure");
+    return { sdf: conf.toMolfile() + "$$$$\n", heavyAtoms: heavyAtoms };
+  }
+
+  // "screen aspirin, ibuprofen and caffeine" -- always against whatever's currently loaded (a
+  // batch screen is "try these candidates against the pocket I'm looking at", not a fresh search
+  // per candidate), so this only ever parses out the candidate list, nothing else.
+  function parseScreenCommand(text){
+    var m = text.match(/\bscreen\b\s+(?:me\s+)?(.+)/i);
+    if(!m) return null;
+    var listText = m[1].replace(/\s+against\s+.+$/i, "").replace(/\s+in\s+(this|the)\s+(pocket|structure|target)\s*$/i, "");
+    // The comma-then-"and" alternative must come first and swallow a trailing "and " together with
+    // its comma ("aspirin, caffeine, and ibuprofen") -- splitting on them as two separate
+    // alternatives left a stray "and ibuprofen" token, since the comma branch already consumed the
+    // space "and" needed to match on its own.
+    var names = listText.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(function(s){ return s.trim(); }).filter(Boolean);
+    return names.length ? names : null;
+  }
+
+  var lastScreenResults = null; // [{name, smiles, affinity, ligandEfficiency, bestPosePdb, complexPdb, poseChain}], ranked
+
+  async function runScreeningWorkflow(names){
+    if(!need()) return;
+    if(customDataActive || !currentPdbId){
+      addMessage("assistant", "Screening needs a protein loaded by PDB ID (not an uploaded file) with a bound ligand to center the search on.");
+      return;
+    }
+    var lig = primaryLigand(entryFacts);
+    if(!lig){
+      addMessage("assistant", "<b>" + esc(entryFacts.id) + "</b> doesn't have a bound ligand for Vina to center its search on, so I can't screen against it. Try a different structure of the same target, co-crystallized with a ligand.");
+      return;
+    }
+    // Capped, not just "however many the user listed": each candidate docks sequentially (a real
+    // Vina run per molecule, same as a single dock), so an unbounded list could tie up the server
+    // for a very long time on one request chain.
+    if(names.length > 8){
+      addMessage("assistant", "That's " + names.length + " candidates -- I'll screen the first 8 so this doesn't take forever. Ask again with the rest if you want more.");
+      names = names.slice(0, 8);
+    }
+    var targetPdbId = currentPdbId;
+    addMessage("assistant", "Screening " + names.length + " candidate" + (names.length > 1 ? "s" : "") + " against the <b>" + esc(lig.code) +
+      "</b> pocket in <b>" + esc(targetPdbId.toUpperCase()) + "</b>. Each one docks separately, so this can take a few minutes.");
+    setDesignerView(true, true);
+    try{
+      await initMoleculeDesigner();
+    } catch(err){
+      addMessage("assistant", "The molecule designer failed to start, so I can't screen these.");
+      setDesignerView(false, true);
+      return;
+    }
+
+    var results = [];
+    for(var i = 0; i < names.length; i++){
+      if(currentPdbId !== targetPdbId){
+        addMessage("assistant", "Stopped screening &mdash; a different structure was loaded in the meantime.");
+        setDesignerView(false, true);
+        return;
+      }
+      var name = names[i];
+      var loading = addLoadingMessage("Docking " + name + " (" + (i + 1) + "/" + names.length + ")");
+      try{
+        var smiles = await resolveLigandSmiles(name);
+        if(!smiles){ loading.parentElement.remove(); results.push({ name: name, error: "couldn't find this compound" }); continue; }
+        var conf = generateConformerSdf(OCL.Molecule.fromSmiles(smiles));
+        var data = await postDockRequest({ pdbId: targetPdbId, ligandCode: lig.code, ligandSdf: conf.sdf });
+        loading.parentElement.remove();
+        var best = data.poses[0];
+        results.push({
+          name: name, smiles: smiles, affinity: best.affinity,
+          ligandEfficiency: conf.heavyAtoms > 0 ? (-best.affinity / conf.heavyAtoms) : null,
+          bestPosePdb: data.bestPosePdb, complexPdb: data.complexPdb, poseChain: data.poseChain
+        });
+      } catch(err){
+        loading.parentElement.remove();
+        results.push({ name: name, error: err.message });
+      }
+    }
+
+    if(currentPdbId !== targetPdbId){
+      addMessage("assistant", "Finished screening, but a different structure is loaded now, so I'm not showing results for <b>" + esc(targetPdbId.toUpperCase()) + "</b>.");
+      setDesignerView(false, true);
+      return;
+    }
+    setDesignerView(false, true);
+
+    var ok = results.filter(function(r){ return !r.error; }).sort(function(a, b){ return a.affinity - b.affinity; });
+    var failed = results.filter(function(r){ return r.error; });
+    lastScreenResults = ok;
+
+    if(!ok.length){
+      addMessage("assistant", "None of those docked successfully: " +
+        failed.map(function(r){ return esc(r.name) + " (" + esc(r.error) + ")"; }).join("; ") + ".");
+      return;
+    }
+
+    var bubble = addMessage("assistant", "Screened " + results.length + " candidate" + (results.length > 1 ? "s" : "") +
+      " against the <b>" + esc(lig.code) + "</b> pocket, ranked by predicted affinity (most negative = tightest predicted fit). Click a row to view that pose.");
+    ok.forEach(function(r, i){
+      var row = document.createElement("div");
+      row.className = "risk-row screen-row";
+      row.style.cursor = "pointer";
+      row.innerHTML = '<span>' + (i + 1) + '. ' + esc(r.name) + '</span><span class="v mono">' + r.affinity.toFixed(2) + ' kcal/mol' +
+        (r.ligandEfficiency !== null ? ' &middot; LE ' + r.ligandEfficiency.toFixed(2) : '') + '</span>';
+      row.addEventListener("click", function(){ showScreenPose(i); });
+      bubble.appendChild(row);
+    });
+    var note = document.createElement("div");
+    note.className = "hint";
+    note.style.marginTop = "7px";
+    note.innerHTML = "LE = ligand efficiency (score per heavy atom). These are Vina docking scores, not validated binding affinities -- useful for ranking these candidates against each other, not for absolute potency claims." +
+      (failed.length ? "<br>Couldn't dock: " + failed.map(function(r){ return esc(r.name); }).join(", ") + "." : "");
+    bubble.appendChild(note);
+  }
+
+  async function showScreenPose(idx){
+    if(!lastScreenResults || !lastScreenResults[idx] || !viewerInstance) return;
+    var r = lastScreenResults[idx];
+    try{
+      var blobUrl = URL.createObjectURL(new Blob([r.bestPosePdb], { type: "text/plain" }));
+      await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
+      lastDockedPosePdb = r.bestPosePdb;
+      lastDockedComplexPdb = r.complexPdb;
+      lastDockedPoseChain = r.poseChain;
+      lastDockedForPdbId = currentPdbId;
+      addMessage("assistant", "Showing the docked pose for <b>" + esc(r.name) + "</b> (" + r.affinity.toFixed(2) + " kcal/mol). Ask to 'show the binding pocket' for residue/H-bond detail.");
+    } catch(err){
+      addMessage("assistant", "Couldn't show that pose &mdash; " + esc(err.message) + ".");
+    }
   }
 
   /* ============================== landing (clean start screen) ============================== */
@@ -1851,33 +2228,39 @@ body::after{
     appRevealed = true;
     landing.classList.add("landing-hidden");
     appRoot.classList.remove("app-pending");
-    addMessage("assistant",
-      "Ask me things like <i>'show the binding pocket'</i> or <i>'highlight residues 200-210'</i> once a structure is loaded " +
-      "&mdash; or load a different one anytime on the left."
-    );
+    // Only post the generic onboarding tip when nothing real has happened yet (the landing query
+    // failed, or this is a plain first visit) -- otherwise it buried a real "Loaded X" result as
+    // the most recent reply, which is the one thing the floating ask bar is supposed to show.
+    if(!currentPdbId && !customDataActive){
+      addMessage("assistant",
+        "Ask me things like <i>'show the binding pocket'</i> or <i>'highlight residues 200-210'</i> once a structure is loaded " +
+        "&mdash; or just tell me a protein's name, any time."
+      );
+    }
   }
 
-  function setLandingStatus(text){ landingStatus.innerHTML = text; }
+  function setLandingStatus(text){ landingStatus.innerHTML = esc(text); }
 
   async function handleLandingQuery(raw){
     var text = raw.trim();
     if(!text) return;
     landing.classList.add("is-working");
     setLandingStatus("Working on it...");
+    // Dock commands get the extra live status line (status callback); everything else is routed
+    // through the exact same intent router the chat bar and drawer search use (runCommand), so
+    // verb-stripping, residue lookup, pocket/facts questions etc. all behave identically no matter
+    // which of the three input surfaces the text came in through.
     var dockCmd = parseDockCommand(text);
     try{
       if(dockCmd){
+        addMessage("user", esc(text));
         await runDockWorkflow(dockCmd.ligand, dockCmd.target, setLandingStatus);
       } else {
-        // Strip a leading verb like "load"/"show me" if present, same as the chat router does --
-        // otherwise e.g. clicking the "Load acetylcholinesterase" example searches for that literal
-        // phrase instead of just the protein name.
-        var query = text.replace(/^(load|open|show me|show|display|find|get|search for|search)\s+/i, "");
-        setLandingStatus("Searching for ‘" + esc(query) + "’...");
-        await searchAndLoad(query);
+        setLandingStatus("Thinking...");
+        await runCommand(text);
       }
     } catch(err){
-      // fall through to reveal regardless -- any error message is already posted to chat by now
+      addMessage("assistant", "Something went wrong &mdash; " + esc(err.message) + ".");
     }
     revealApp();
   }
@@ -1899,19 +2282,11 @@ body::after{
   });
 
   function runSearchBoxQuery(raw){
-    var query = raw.trim();
-    if(!query) return;
-    var dockCmd = parseDockCommand(query);
-    if(dockCmd){ addMessage("user", esc(query)); runDockWorkflow(dockCmd.ligand, dockCmd.target); return; }
-    // Same search box doubles as a residue finder once a structure is loaded, e.g. "Find me Tyr453"
-    // or just "Tyr453" / "Y453" -- jumps to and highlights that residue instead of searching for a
-    // new structure. Before any structure is loaded, a short query like this is far more likely to be
-    // a protein name/gene (e.g. "ARG1"), so it's left to the normal structure search in that case.
-    if(currentPdbId || customDataActive){
-      var aaRef = parseResidueRange(query);
-      if(aaRef && aaRef.aa){ addMessage("user", esc(query)); highlightResidues(query); return; }
-    }
-    searchAndLoad(query);
+    // Delegates to the same intent router as the chat bar and the landing box (runCommand already
+    // covers dock commands, residue lookup, and plain structure search, consistently) -- a separate,
+    // partial reimplementation here used to drift out of sync with the other two (e.g. never
+    // stripping a leading "load"/"show me" at all).
+    runCommand(raw);
   }
   searchBtn.addEventListener("click", function(){ runSearchBoxQuery(searchInput.value); searchInput.value = ""; });
   searchInput.addEventListener("keydown", function(e){
@@ -1944,7 +2319,14 @@ body::after{
 
   viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
   railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
-  historyToggleBtn.addEventListener("click", function(){ chatPane.classList.toggle("history-open"); });
+  historyToggleBtn.addEventListener("click", function(){
+    var open = chatPane.classList.toggle("history-open");
+    historyToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    // chat-log (older turns) sits directly above chat-latest (the still-live current turn, which
+    // stays visible -- see CSS) when history is open, so scrolling chat-log to its own bottom lands
+    // right at the seam between the two, continuing straight into the current turn below it.
+    if(open) chatLog.scrollTop = chatLog.scrollHeight;
+  });
   analyzeBtn.addEventListener("click", function(){ analyzeSketch(); });
   clearSketchBtn.addEventListener("click", function(){
     if(sketcherEl) sketcherEl.clearAll();
@@ -1971,7 +2353,7 @@ body::after{
     exampleSelect.value = "";
   });
   compareInProteinBtn.addEventListener("click", function(){ compareInProteinView(); });
-  dockBtn.addEventListener("click", function(){ dockIntoPocket(); });
+  dockBtn.addEventListener("click", function(){ dockIntoPocket(currentPdbId, false); });
 
   mobileTabs.addEventListener("click", function(e){
     var btn = e.target.closest("button[data-tab]");

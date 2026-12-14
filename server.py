@@ -3,15 +3,20 @@
 endpoint that runs real AutoDock Vina docking (receptor/ligand prep via Open
 Babel). Run with the protein-dock conda environment:
 
-    conda run -n protein-dock python server.py
+    conda run --no-capture-output -n protein-dock python server.py
+
+(--no-capture-output matters: without it, conda buffers this process's
+stdout/stderr entirely, so nothing below ever reaches the log file.)
 """
 import concurrent.futures
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -232,13 +237,19 @@ def fetch_structure_atoms(pdb_id):
     """Fetch a structure's atoms, trying legacy PDB first and falling back to mmCIF.
     mmCIF is needed for entries RCSB doesn't ship as legacy PDB at all -- notably ones
     with 4-5 character ligand codes (the newer extended PDB chemical component ids),
-    which can't fit in legacy PDB's 3-column residue name field in the first place."""
+    which can't fit in legacy PDB's 3-column residue name field in the first place.
+    Falls back on ANY fetch/parse problem with the legacy file (not just a 404), and
+    also falls back when the legacy file parsed to zero atoms -- both cases are real,
+    observed failure modes, not just the "entry isn't shipped as legacy PDB" case."""
     try:
         pdb_text = fetch_url_text("https://files.rcsb.org/download/" + pdb_id.upper() + ".pdb")
-        return parse_legacy_pdb_atoms(pdb_text)
-    except urllib.error.HTTPError:
-        cif_text = fetch_url_text("https://files.rcsb.org/download/" + pdb_id.upper() + ".cif")
-        return parse_mmcif_atoms(cif_text)
+        atoms = parse_legacy_pdb_atoms(pdb_text)
+        if atoms:
+            return atoms
+    except (urllib.error.URLError, socket.timeout, ValueError):
+        pass
+    cif_text = fetch_url_text("https://files.rcsb.org/download/" + pdb_id.upper() + ".cif")
+    return parse_mmcif_atoms(cif_text)
 
 
 def split_receptor_and_pocket(atoms, ligand_code):
@@ -247,21 +258,28 @@ def split_receptor_and_pocket(atoms, ligand_code):
     return protein_atoms, ligand_atoms
 
 
+MAX_BOX = 70.0  # angstrom -- Vina's map allocation is cubic in edge length, so an unusually
+                # long native ligand (a peptide, a nucleotide) must not blow this up unbounded
+
+
 def compute_box(ligand_atoms):
     xs = [a["x"] for a in ligand_atoms]
     ys = [a["y"] for a in ligand_atoms]
     zs = [a["z"] for a in ligand_atoms]
     center = [(min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2]
     size = [
-        max(MIN_BOX, (max(xs) - min(xs)) + 2 * PADDING),
-        max(MIN_BOX, (max(ys) - min(ys)) + 2 * PADDING),
-        max(MIN_BOX, (max(zs) - min(zs)) + 2 * PADDING),
+        min(MAX_BOX, max(MIN_BOX, (max(xs) - min(xs)) + 2 * PADDING)),
+        min(MAX_BOX, max(MIN_BOX, (max(ys) - min(ys)) + 2 * PADDING)),
+        min(MAX_BOX, max(MIN_BOX, (max(zs) - min(zs)) + 2 * PADDING)),
     ]
     return center, size
 
 
-def run(cmd):
-    result = subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd, timeout=120):
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(" ".join(cmd) + "\ntimed out after %ss" % timeout)
     if result.returncode != 0:
         raise RuntimeError(" ".join(cmd) + "\n" + result.stderr[-2000:])
     return result.stdout
@@ -291,6 +309,12 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
 
         run([OBABEL, receptor_pdb, "-O", receptor_pdbqt, "-xr"])
         run([OBABEL, ligand_sdf_path, "-O", ligand_pdbqt, "--partialcharge", "gasteiger"])
+        # obabel often exits 0 having converted nothing -- catch that here, as a clear error,
+        # rather than letting it surface later as an opaque Vina failure on an empty receptor/ligand.
+        if not os.path.getsize(receptor_pdbqt):
+            raise RuntimeError("obabel produced an empty receptor -- " + pdb_id + " may not have parsed cleanly")
+        if not os.path.getsize(ligand_pdbqt):
+            raise RuntimeError("obabel couldn't convert this ligand (empty output) -- its structure may be too unusual")
 
         v = Vina(sf_name="vina", verbosity=0)
         v.set_receptor(receptor_pdbqt)
@@ -310,9 +334,15 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
         # Mol* for real spatial "residues near this pose" and H-bonds, which only works when both
         # belong to the same loaded structure. Give the pose a predictable chain/resname so the
         # client can select it reliably regardless of whatever obabel assigned.
+        # Pick a chain letter for the pose that no receptor chain already uses -- legacy PDB chain
+        # IDs are truncated to one character (see atoms_to_pdb_text), so on an entry whose real
+        # (possibly multi-character, e.g. mmCIF-sourced) chain IDs truncate to "Z" the hardcoded
+        # choice used here before would collide and merge the pose into that receptor chain.
+        used_chains = set(a["chain"][:1] for a in protein_atoms if a["chain"])
+        pose_chain = next((c for c in "ZYXWVUTSRQ" if c not in used_chains), "9")
         pose_atoms = parse_legacy_pdb_atoms(best_pose_pdb)
         for a in pose_atoms:
-            a["chain"] = "Z"
+            a["chain"] = pose_chain
             a["resname"] = "LIG"
             a["resseq"] = "1"
         complex_pdb = atoms_to_pdb_text(protein_atoms) + atoms_to_pdb_text(pose_atoms) + "END\n"
@@ -359,11 +389,104 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
     return {
         "bestPosePdb": best_pose_pdb,
         "complexPdb": complex_pdb,
+        "poseChain": pose_chain,
         "poses": poses,
         "box": {"center": center, "size": size},
         "nativeLigandAffinity": native_affinity,
         "nativeLigandLiterature": native_literature,
     }
+
+
+OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
+OLLAMA_MODEL = "llama3.2:3b"
+
+# The command templates the deterministic chat router (runCommand, in app_template.html) already
+# understands. The LLM's only job is to rewrite free-form/creative phrasing into the CLOSEST one of
+# these, preserving every specific (name, chain letter, residue number) EXACTLY as the user gave it
+# -- it never invents one. That keeps all real parsing/execution in the existing, already-tested
+# regex router: the model is a normalizer in front of it, not a replacement for it. If a message
+# already matches one of these, or doesn't clearly match any of them, it's passed through unchanged.
+NORMALIZER_SYSTEM_PROMPT = """You rewrite a user's free-form request to a protein-visualization tool \
+into ONE of the following canonical command forms, so a simple keyword-matching router can handle it. \
+Preserve every specific detail (protein/ligand name, chain letter, residue number) EXACTLY as the user \
+wrote it -- never invent, guess, or correct one that wasn't given. If the message already closely \
+matches one of these forms, or doesn't clearly match any of them, output it UNCHANGED.
+
+Canonical forms:
+- load <protein name or PDB ID>
+- dock <ligand name> in <target name>
+- show the binding pocket
+- spin
+- stop
+- cartoon / surface / ball and stick / spacefill
+- color by chain
+- show water / hide water
+- show ligand / hide ligand
+- reset view
+- highlight residue <number> chain <letter>  (chain part optional)
+- highlight chain <letter>
+- open the designer
+- a direct factual question about the loaded structure (resolution, organism, method, chains, \
+ligands, etc.) -- leave these mostly as-is
+
+Examples (follow these mappings exactly for similar phrasing -- they disambiguate the pairs that \
+matter most: rotating vs. stopping, and the different render styles):
+"make it spin" -> spin
+"can you rotate this for me" -> spin
+"turn the structure around" -> spin
+"pause the rotation" -> stop
+"freeze it" -> stop
+"make it look like a surface" -> surface
+"show it as a solid blob" -> surface
+"show the backbone as ribbons" -> cartoon
+"show individual atoms as balls and sticks" -> ball and stick
+"show every atom as a sphere" -> spacefill
+"I want to see every chain in a different color" -> color by chain
+"what drug is bound here" -> what ligand is bound
+"get rid of the water molecules" -> hide water
+
+Output ONLY the rewritten command text on a single line. No explanation, no quotes, no punctuation \
+around it, nothing else."""
+
+
+def ollama_normalize(text, context, timeout=6):
+    """Best-effort: ask a small local Ollama model to rewrite creative/ambiguous phrasing into one of
+    the chat router's known command forms (see NORMALIZER_SYSTEM_PROMPT). Returns None on ANY failure
+    (Ollama not installed/running, model not pulled, timeout, bad response) so the caller falls back
+    to routing the user's original text itself -- this must never be a hard dependency."""
+    ctx_lines = []
+    if context.get("pdbId"):
+        ctx_lines.append("Currently loaded: %s (%s)" % (context["pdbId"], context.get("title") or "untitled"))
+        if context.get("chains"):
+            ctx_lines.append("Chains: " + ", ".join(context["chains"]))
+        if context.get("ligands"):
+            ctx_lines.append("Bound ligands: " + ", ".join(context["ligands"]))
+    else:
+        ctx_lines.append("No structure is currently loaded.")
+    prompt = NORMALIZER_SYSTEM_PROMPT + "\n\n" + "\n".join(ctx_lines) + "\n\nUser message: " + text
+
+    body = json.dumps({
+        "model": OLLAMA_MODEL,
+        "prompt": prompt,
+        "stream": False,
+        "options": {"num_predict": 60, "temperature": 0},
+    }).encode()
+    req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception:
+        # Ollama not installed/running, model not pulled, timed out, or returned something unparsable --
+        # all of these just mean "no normalization available this time", never a hard error up to the
+        # client, since this feature must stay fully optional.
+        return None
+    out = (data.get("response") or "").strip().strip('"').strip()
+    # Guard rails against the model going off-script: a real normalization is short and single-line --
+    # anything longer or multi-line is treated as a failure (caller falls back to the raw text) rather
+    # than risking a garbled or explanatory response being routed as if it were a command.
+    if not out or "\n" in out or len(out) > 200:
+        return None
+    return out
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -381,25 +504,60 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != "/api/dock":
-            self._set_json(404)
-            self.wfile.write(json.dumps({"error": "not found"}).encode())
-            return
+        if self.path == "/api/dock":
+            return self._do_dock()
+        if self.path == "/api/llm-route":
+            return self._do_llm_route()
+        self._set_json(404)
+        self.wfile.write(json.dumps({"error": "not found"}).encode())
+
+    def _do_dock(self):
+        # Build the full response (status code + body) before sending anything, so a failure
+        # partway through (e.g. json.dumps on a bad value, or the client disconnecting) can
+        # never result in a second status line/headers going out on top of an already-committed
+        # response -- the old code sent _set_json(200) immediately, before the body was ready.
+        code = 200
+        payload = None
         try:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length))
+            missing = [k for k in ("pdbId", "ligandCode", "ligandSdf") if k not in body]
+            if missing:
+                raise ValueError("missing required field(s): " + ", ".join(missing))
             pdb_id = body["pdbId"]
             ligand_code = body["ligandCode"]
             ligand_sdf = body["ligandSdf"]
-            exhaustiveness = int(body.get("exhaustiveness", 8))
+            # Clamped, not just int()-parsed: an unbounded client-supplied exhaustiveness can pin
+            # every core indefinitely (there's no timeout around v.dock() itself -- Vina's own C++
+            # loop isn't interruptible from Python once started).
+            exhaustiveness = max(1, min(32, int(body.get("exhaustiveness", 8))))
             t0 = time.time()
-            result = dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=exhaustiveness)
-            result["elapsedSeconds"] = round(time.time() - t0, 1)
-            self._set_json(200)
-            self.wfile.write(json.dumps(result).encode())
+            payload = dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=exhaustiveness)
+            payload["elapsedSeconds"] = round(time.time() - t0, 1)
         except Exception as e:
-            self._set_json(500)
-            self.wfile.write(json.dumps({"error": str(e)}).encode())
+            code = 400 if isinstance(e, (KeyError, ValueError)) else 500
+            payload = {"error": str(e)}
+            print("[dock error] %s: %s" % (type(e).__name__, e))
+            traceback.print_exc()
+        self._set_json(code)
+        self.wfile.write(json.dumps(payload).encode())
+
+    def _do_llm_route(self):
+        code = 200
+        payload = None
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length))
+            text = body.get("text", "")
+            if not text or not text.strip():
+                raise ValueError("missing required field: text")
+            normalized = ollama_normalize(text, body.get("context") or {})
+            payload = {"normalized": normalized}  # null when Ollama is unavailable or the result was rejected
+        except Exception as e:
+            code = 400 if isinstance(e, ValueError) else 500
+            payload = {"error": str(e), "normalized": None}
+        self._set_json(code)
+        self.wfile.write(json.dumps(payload).encode())
 
     def do_GET(self):
         # Serve static files from this directory (same behavior as `python3 -m http.server`)
