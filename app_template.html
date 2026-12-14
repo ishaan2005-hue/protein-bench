@@ -275,14 +275,19 @@ input[type="text"]:focus, textarea:focus{
   display:flex; gap:8px; align-items:flex-end;
 }
 .chat-form textarea{ resize:none; height:40px; max-height:120px; }
-.history-btn{
+.history-btn, .minimize-btn{
   flex:none; width:38px; height:40px; border-radius:10px; border:1px solid var(--border);
   background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
   cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
 }
-.history-btn:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
-.history-btn svg{ width:16px; height:16px; }
+.history-btn:hover, .minimize-btn:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
+.history-btn svg, .minimize-btn svg{ width:16px; height:16px; transition:transform .2s var(--ease-out); }
 .chatpane.history-open .history-btn{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+/* collapsed: only the composer stays, so a result can be read once then tucked away without
+   permanently blocking the 3D view behind it; a new message (see addMessage) un-collapses it,
+   so nothing arrives unseen. */
+.chatpane.collapsed .chat-latest, .chatpane.collapsed .chat-log{ display:none; }
+.chatpane.collapsed .minimize-btn svg{ transform:rotate(180deg); }
 .send-btn{
   flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--accent);
   background:var(--accent); color:var(--accent-fg);
@@ -518,6 +523,9 @@ input[type="text"]:focus, textarea:focus{
       <div class="chat-latest" id="chatLatest" hidden></div>
       <div class="chat-log" id="chatLog"></div>
       <form class="chat-form" id="chatForm">
+        <button type="button" class="minimize-btn" id="chatMinimizeBtn" aria-label="Hide chat panel" aria-expanded="true" title="Hide chat panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
         <button type="button" class="history-btn" id="historyToggleBtn" aria-label="Show conversation history" aria-expanded="false" title="Conversation history">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
         </button>
@@ -803,6 +811,12 @@ input[type="text"]:focus, textarea:focus{
   function addMessage(role, html, opts){
     opts = opts || {};
     if(role === "user") archiveLatestTurn();
+    if(chatPane.classList.contains("collapsed")){
+      chatPane.classList.remove("collapsed");
+      chatMinimizeBtn.setAttribute("aria-expanded", "true");
+      chatMinimizeBtn.title = "Hide chat panel";
+      chatMinimizeBtn.setAttribute("aria-label", "Hide chat panel");
+    }
     var wrap = document.createElement("div");
     wrap.className = "msg " + role;
     var bubble = document.createElement("div");
@@ -2164,6 +2178,13 @@ input[type="text"]:focus, textarea:focus{
 
   viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
   railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
+  var chatMinimizeBtn = $("chatMinimizeBtn");
+  chatMinimizeBtn.addEventListener("click", function(){
+    var collapsed = chatPane.classList.toggle("collapsed");
+    chatMinimizeBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    chatMinimizeBtn.title = collapsed ? "Show chat panel" : "Hide chat panel";
+    chatMinimizeBtn.setAttribute("aria-label", collapsed ? "Show chat panel" : "Hide chat panel");
+  });
   historyToggleBtn.addEventListener("click", function(){
     var open = chatPane.classList.toggle("history-open");
     historyToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
