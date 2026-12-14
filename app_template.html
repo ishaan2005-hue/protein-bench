@@ -4,27 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Protein Bench</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;800&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Martian+Mono:wght@400;600&display=swap">
+<script>
+// Runs before any stylesheet paints, so the right theme is on screen from the first frame --
+// a deferred (non-head, non-sync) check would show the wrong theme for one visible frame first.
+(function(){
+  try{
+    var saved = localStorage.getItem("pb-theme");
+    var theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.setAttribute("data-theme", theme);
+  }catch(e){ /* localStorage/matchMedia unavailable (e.g. privacy mode) -- default dark stays */ }
+})();
+</script>
 <style>
 /* Layout concept: three-pane lab bench  -  load/facts rail, 3D stage, conversational
    command console  -  each scrolling independently in one fixed viewport on desktop,
    stacking into a single scrollable column on phone. */
 :root{
-  /* quiet, neutral dark theme: one restrained accent (warm clay/amber) rather than competing
-     neon hues, used only on primary actions, active state and links -- never as a glow or gradient. */
-  --bg:#0c0d0f; --surface:#17181b; --surface-2:#1f2124; --border:#2a2c30;
-  --surface-glass:rgba(23,24,27,.82);
-  --fg:#e9e9eb; --fg-muted:#8c8f94;
-  --accent:#c9914f; --accent-fg:#1c1208; --accent-soft:#c9914f1f;
+  /* "precision instrument" theme: cool graphite (not pure black), hairline edges, one confident
+     flat accent (instrument-amber -- the indicator-lamp color on lab/avionics equipment) used only
+     as a solid fill or text color, NEVER as a glow or gradient. Motion (see the keyframes below)
+     is reserved for real state changes -- a structure loading, a score settling -- not ambient
+     decoration; see js-theme-toggle and the .scan-sweep / .resolve-in rules for where it's used. */
+  --bg:#0a0b0d; --surface:#16181c; --surface-2:#1d2024; --border:#2b2f35;
+  --surface-glass:rgba(22,24,28,.82);
+  --fg:#eceef0; --fg-muted:#878d96;
+  --accent:#ffb020; --accent-fg:#1a1200; --accent-soft:#ffb02020;
   --danger:#e5484d; --danger-soft:#e5484d1a;
   --font-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --font-hero:'Unbounded',var(--font-display);
   --font-body:'Inter',ui-sans-serif,system-ui,sans-serif;
   --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono-hero:'Martian Mono',var(--font-mono);
   --ease-out:cubic-bezier(.2,.7,.3,1);
+  --ease-mech:cubic-bezier(.65,0,.35,1);
+  --radius-panel:10px; --radius-control:7px;
   color-scheme:dark;
+}
+html[data-theme="light"]{
+  /* a real second palette, not an inverted dark theme -- cool neutral (not warm/cream, which
+     reads as a different, already-cliche direction), with the accent deepened for AA contrast
+     as text on a light surface rather than reused verbatim from the dark theme. */
+  --bg:#f5f6f7; --surface:#ffffff; --surface-2:#eef0f2; --border:#d9dce1;
+  --surface-glass:rgba(255,255,255,.82);
+  --fg:#14161a; --fg-muted:#5b6069;
+  --accent:#a8600a; --accent-fg:#fff8ef; --accent-soft:#a8600a17;
+  --danger:#c82f35; --danger-soft:#c82f3514;
+  color-scheme:light;
 }
 @keyframes fade-in-up{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
 @keyframes boot-fade{ to{ opacity:0; visibility:hidden; } }
+/* one-time signature moments -- never looped, never ambient (see frontend-design guidance: one
+   orchestrated moment beats scattered effects). Each is triggered by a real state change in JS
+   (a structure finishing loading, the boot splash mounting) and runs once. */
+@keyframes draw-in{ from{ stroke-dashoffset:var(--dash,64); } to{ stroke-dashoffset:0; } }
+@keyframes scan-sweep-once{ from{ transform:translateY(-100%); opacity:.9; } 85%{ opacity:.9; } to{ transform:translateY(2200%); opacity:0; } }
+/* a literal "resolving into focus" -- deliberately not animating font-variation-settings for this,
+   since the Inter files requested above are static weight instances, not the variable font with
+   that axis exposed, so it would silently no-op; blur/opacity/letter-spacing are universally
+   animatable and read as the same "coming into focus" moment either way. */
+@keyframes resolve-in{ from{ opacity:0; filter:blur(3px); letter-spacing:.02em; } to{ opacity:1; filter:blur(0); letter-spacing:0; } }
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
@@ -50,7 +89,7 @@ button{font-family:inherit}
   border-bottom:1px solid var(--border); background:var(--surface-glass);
   backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
 }
-.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-display); font-weight:600; font-size:16px; letter-spacing:-.005em;}
+.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-hero); font-weight:600; font-size:15px; letter-spacing:-.005em;}
 .brand-text{ color:var(--fg); }
 .brand-mark{ width:24px; height:24px; flex:none; display:block; }
 .brand-mark .nucleus{ fill:var(--accent); }
@@ -63,11 +102,22 @@ button{font-family:inherit}
   color:var(--fg-muted); font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
 }
 .current-entry b{color:var(--fg); font-size:13px; letter-spacing:.04em}
+.current-entry.is-fresh{ animation:resolve-in .5s var(--ease-mech) both; }
 .topbar-spacer{flex:1}
+.theme-toggle{
+  flex:none; width:32px; height:32px; border-radius:var(--radius-control); border:1px solid var(--border);
+  background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
+}
+.theme-toggle:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
+.theme-toggle svg{ width:16px; height:16px; }
+.theme-toggle .sun{ display:none; }
+html[data-theme="light"] .theme-toggle .sun{ display:block; }
+html[data-theme="light"] .theme-toggle .moon{ display:none; }
 .mobile-tabs{display:none; gap:6px}
 .mobile-tabs button{
   border:1px solid var(--border); background:var(--surface-2); color:var(--fg-muted);
-  padding:6px 11px; border-radius:7px; font-size:12.5px; font-weight:500; cursor:pointer;
+  padding:6px 11px; border-radius:var(--radius-control); font-size:12.5px; font-weight:500; cursor:pointer;
 }
 .mobile-tabs button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
 
@@ -104,8 +154,8 @@ button{font-family:inherit}
   .stage{ position:absolute; inset:0; }
   .rail{
     position:absolute; top:12px; left:12px; bottom:12px; width:280px; z-index:25;
-    border:1px solid var(--border); border-radius:12px; overflow:hidden;
-    background:var(--surface-glass); backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
+    border:1px solid var(--border); border-radius:var(--radius-panel); overflow:hidden;
+    background:var(--surface-glass); backdrop-filter:blur(14px) saturate(1.1); -webkit-backdrop-filter:blur(14px) saturate(1.1);
     box-shadow:0 20px 50px -24px rgba(0,0,0,.55);
     transform:translateX(calc(-100% - 28px)); transition:transform .3s var(--ease-out);
   }
@@ -113,8 +163,8 @@ button{font-family:inherit}
   .chatpane{
     position:absolute; left:50%; bottom:20px; transform:translateX(-50%);
     width:min(560px, calc(100% - 32px)); max-height:min(60vh, 520px); z-index:25;
-    border:1px solid var(--border); border-radius:16px; overflow:hidden;
-    background:var(--surface-glass); backdrop-filter:blur(18px) saturate(1.1); -webkit-backdrop-filter:blur(18px) saturate(1.1);
+    border:1px solid var(--border); border-radius:var(--radius-panel); overflow:hidden;
+    background:var(--surface-glass); backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
     box-shadow:0 14px 36px -18px rgba(0,0,0,.5);
   }
 }
@@ -128,7 +178,7 @@ button{font-family:inherit}
 .field-row{ display:flex; gap:8px; }
 input[type="text"], textarea{
   font-family:var(--font-body); font-size:13.5px; color:var(--fg); background:var(--surface-2);
-  border:1px solid var(--border); border-radius:8px; padding:9px 11px; width:100%;
+  border:1px solid var(--border); border-radius:var(--radius-control); padding:9px 11px; width:100%;
   transition:border-color .15s ease;
 }
 input[type="text"]:focus, textarea:focus{
@@ -136,7 +186,7 @@ input[type="text"]:focus, textarea:focus{
 }
 .btn{
   border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
-  border-radius:8px; padding:9px 13px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
+  border-radius:var(--radius-control); padding:9px 13px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
   transition:border-color .15s ease, background .15s ease;
 }
 .btn:hover{ border-color:#3a3d42; background:#24262a; }
@@ -151,7 +201,7 @@ input[type="text"]:focus, textarea:focus{
 /* compact stat tiles: short label/value pairs shown as a scannable grid instead of a long list */
 .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .stat-tile{
-  border:1px solid var(--border); border-radius:10px; padding:9px 10px; background:var(--surface-2);
+  border:1px solid var(--border); border-radius:var(--radius-panel); padding:9px 10px; background:var(--surface-2);
   display:flex; flex-direction:column; gap:3px; min-width:0;
 }
 .stat-tile .k{ font-size:10.5px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.06em; }
@@ -169,11 +219,16 @@ input[type="text"]:focus, textarea:focus{
 .pill.risk-low{ color:#fbbf24; border-color:#f59e0b33; background:#f59e0b14; }
 .pill.risk-high .dot{ background:#e5484d; }
 .pill.risk-high{ color:#ff8a80; border-color:#e5484d33; background:#e5484d14; }
+/* risk-low/-high text above is tuned for the dark theme (light text reads well on a dark pill
+   fill) -- on a light surface the same colors are too pale to pass contrast, so darken just the
+   text for legibility; the dot swatches and fills already have enough contrast in either theme. */
+html[data-theme="light"] .pill.risk-low{ color:#935c00; }
+html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
 
 .option-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 @media (max-width:1180px){ .option-grid{ grid-template-columns:1fr; } }
 .option-card{
-  border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface-2);
+  border:1px solid var(--border); border-radius:var(--radius-panel); padding:12px; background:var(--surface-2);
   display:flex; flex-direction:column; gap:8px; min-width:0;
 }
 .option-card .option-title{ font-family:var(--font-display); font-weight:600; font-size:13px; }
@@ -192,7 +247,7 @@ input[type="text"]:focus, textarea:focus{
 .results-list{ display:flex; flex-direction:column; gap:6px; }
 .result-item{
   display:flex; justify-content:space-between; align-items:center; gap:8px;
-  border:1px solid var(--border); border-radius:8px; padding:7px 10px; cursor:pointer; background:var(--surface-2);
+  border:1px solid var(--border); border-radius:var(--radius-control); padding:7px 10px; cursor:pointer; background:var(--surface-2);
   transition:border-color .15s ease, background .15s ease;
 }
 .result-item:hover{ border-color:var(--accent); background:var(--surface); }
@@ -217,7 +272,7 @@ input[type="text"]:focus, textarea:focus{
 .tag.primary{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 
 .empty-card{
-  border:1px dashed var(--border); border-radius:10px; padding:16px; text-align:center; color:var(--fg-muted); font-size:12.5px;
+  border:1px dashed var(--border); border-radius:var(--radius-panel); padding:16px; text-align:center; color:var(--fg-muted); font-size:12.5px;
 }
 
 /* ---------- chat (minimal, Claude-style: a slim composer by default, with only the latest
@@ -260,7 +315,7 @@ input[type="text"]:focus, textarea:focus{
 .chat-latest .msg{ max-width:100%; animation:latest-pop .4s var(--ease-out) both; }
 .chat-latest .msg.user .bubble{
   align-self:flex-end; max-width:88%; font-size:12px; line-height:1.45; color:var(--fg-muted);
-  background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:5px 10px;
+  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-control); padding:5px 10px;
 }
 .chat-latest .msg.assistant .bubble{
   background:none; border:none; padding:0; font-size:13.5px; line-height:1.55; color:var(--fg);
@@ -276,7 +331,7 @@ input[type="text"]:focus, textarea:focus{
 }
 .chat-form textarea{ resize:none; height:40px; max-height:120px; }
 .history-btn, .minimize-btn{
-  flex:none; width:38px; height:40px; border-radius:10px; border:1px solid var(--border);
+  flex:none; width:38px; height:40px; border-radius:var(--radius-control); border:1px solid var(--border);
   background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
   cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
 }
@@ -289,7 +344,7 @@ input[type="text"]:focus, textarea:focus{
 .chatpane.collapsed .chat-latest, .chatpane.collapsed .chat-log{ display:none; }
 .chatpane.collapsed .minimize-btn svg{ transform:rotate(180deg); }
 .send-btn{
-  flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--accent);
+  flex:none; width:40px; height:40px; border-radius:var(--radius-control); border:1px solid var(--accent);
   background:var(--accent); color:var(--accent-fg);
   display:flex; align-items:center; justify-content:center; cursor:pointer;
   transition:filter .12s ease;
@@ -341,16 +396,29 @@ input[type="text"]:focus, textarea:focus{
 }
 .designer-toolbar select{
   font-family:var(--font-body); font-size:13px; color:var(--fg); background:var(--surface-2);
-  border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+  border:1px solid var(--border); border-radius:var(--radius-control); padding:8px 10px;
 }
 .sketcher-host{ flex:1; min-height:420px; position:relative; background:#fff; }
 .sketcher-host openchemlib-editor{ position:absolute; inset:0; width:100%; height:100%; }
 @media (max-width:859px){ .sketcher-host{ height:420px; } }
 
-.designer-viewer-wrap{ position:relative; height:220px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:var(--bg); }
+.designer-viewer-wrap{ position:relative; height:220px; border-radius:var(--radius-panel); overflow:hidden; border:1px solid var(--border); background:var(--bg); }
 .designer-viewer-wrap .viewer-hint{ font-size:12px; padding:14px; }
 
+/* one-time sweep across a stage when a structure finishes loading -- a flat hairline, not a glow,
+   and it runs once (JS removes the element after the animation ends), never an idle/looping scan. */
+.scan-sweep{
+  position:absolute; left:0; right:0; top:0; height:1px; pointer-events:none; z-index:5;
+  background:linear-gradient(90deg, transparent, var(--accent) 35%, var(--accent) 65%, transparent);
+  box-shadow:0 0 6px var(--accent-soft);
+  animation:scan-sweep-once .9s var(--ease-mech) forwards;
+}
+@media (prefers-reduced-motion:reduce){ .scan-sweep{ display:none; } }
+
 .risk-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:6px; border-bottom:1px solid var(--border); font-size:13px; }
+/* the one hero numeric moment in the app (see animateHeroScores/triggerScanSweep) -- a docking
+   score, singled out with its own face and a count-up instead of just appearing as plain text. */
+.hero-score{ font-family:var(--font-mono-hero); font-size:15px; color:var(--accent); font-variant-numeric:tabular-nums; }
 .screen-row{ transition:background-color .15s ease; border-radius:6px; padding-inline:6px; margin-inline:-6px; }
 .screen-row:hover{ background:var(--surface-2); }
 .risk-row:last-child{ border-bottom:none; }
@@ -360,14 +428,22 @@ input[type="text"]:focus, textarea:focus{
 .pane-scroll::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb{ background:var(--border); border-radius:5px; }
 .pane-scroll::-webkit-scrollbar-thumb:hover, .chat-log::-webkit-scrollbar-thumb:hover{ background:var(--accent); }
 
-/* quiet boot screen: logo fades out once the app is ready, no ambient background decoration */
+/* quiet boot screen: the logo draws itself once (schematic-style, via stroke-dashoffset) then the
+   whole splash fades, no ambient background decoration and nothing loops. */
 .boot-splash{
   position:fixed; inset:0; z-index:100; background:var(--bg);
   display:flex; align-items:center; justify-content:center;
   animation:boot-fade .4s ease 1.1s forwards;
 }
 .boot-splash .boot-logo{ width:40px; height:40px; opacity:.9; }
-@media (prefers-reduced-motion:reduce){ .boot-splash{ display:none; } }
+.boot-splash .boot-logo .orbit{ stroke-dasharray:64; animation:draw-in .7s var(--ease-mech) both; }
+.boot-splash .boot-logo .orbit-b .orbit{ animation-delay:.12s; }
+.boot-splash .boot-logo .orbit-c .orbit{ animation-delay:.24s; }
+.boot-splash .boot-logo .nucleus, .boot-splash .boot-logo .electron{ opacity:0; animation:fade-in-up .3s ease .55s both; }
+@media (prefers-reduced-motion:reduce){
+  .boot-splash{ display:none; }
+  .boot-splash .boot-logo .orbit, .boot-splash .boot-logo .nucleus, .boot-splash .boot-logo .electron{ animation:none; opacity:1; }
+}
 
 /* ---------- landing (clean start screen, Claude-style prompt box) ---------- */
 .landing{
@@ -388,13 +464,13 @@ input[type="text"]:focus, textarea:focus{
 .landing-status b{ color:var(--fg); }
 .landing-logo{ width:52px; height:52px; }
 .landing-title{
-  font-family:var(--font-display); font-weight:600; font-size:30px; margin:0; letter-spacing:-.01em;
+  font-family:var(--font-hero); font-weight:600; font-size:28px; margin:0; letter-spacing:-.01em;
   color:var(--fg);
 }
 .landing-sub{ margin:0; color:var(--fg-muted); font-size:14.5px; max-width:440px; line-height:1.5; }
 .landing-form{
   width:100%; display:flex; align-items:center; gap:10px; background:var(--surface-2);
-  border:1px solid var(--border); border-radius:16px; padding:6px 6px 6px 20px;
+  border:1px solid var(--border); border-radius:var(--radius-panel); padding:6px 6px 6px 20px;
   transition:border-color .15s ease;
 }
 .landing-form:focus-within{ border-color:var(--accent); }
@@ -461,6 +537,10 @@ input[type="text"]:focus, textarea:focus{
     <span class="status-dot" aria-hidden="true"></span>
     <div class="current-entry" id="currentEntry">no structure loaded</div>
     <div class="topbar-spacer"></div>
+    <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
+    </button>
     <button class="btn" id="railToggleBtn" type="button">Structure info</button>
     <button class="btn view-toggle" id="viewToggleBtn" type="button">Molecule designer</button>
     <div class="mobile-tabs" id="mobileTabs">
@@ -624,6 +704,21 @@ input[type="text"]:focus, textarea:focus{
     "ADP","ATP","AMP","GDP","GTP","GNP","GSP","ANP","UDP","UTP","TPP","PLP","BIO","HEM2"]);
   var CHAIN_PALETTE = ["#2dd4bf","#f59e0b","#818cf8","#fb7185","#34d399","#60a5fa","#e879f9","#facc15","#fb923c","#4ade80"];
   var DEFAULT_PDB_ID = "1eve";
+  // Mol*'s canvas paints its own background, independent of the page's CSS -- matched here to
+  // --bg in each theme (see :root / html[data-theme="light"]) so the 3D stage doesn't stay black
+  // when the rest of the UI switches to the light theme.
+  var VIEWER_BG = { dark: { r:10, g:11, b:13 }, light: { r:245, g:246, b:247 } };
+  function currentViewerBg(){
+    return document.documentElement.getAttribute("data-theme") === "light" ? VIEWER_BG.light : VIEWER_BG.dark;
+  }
+  // A full reload (the `true` flag on visual.update) resets the canvas to the library's own
+  // default background regardless of what render() was first given -- called after every such
+  // reload (both viewer instances) so the stage never flashes back to black on a theme other than
+  // the one it booted in.
+  function syncViewerBg(){
+    if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(currentViewerBg());
+    if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(currentViewerBg());
+  }
 
   // Standard amino acid one-/three-letter codes, for parsing residue references like "Tyr453" or
   // "Y453" (as seen in papers, e.g. "obafluorin covalently binds Tyr453") typed into the search box.
@@ -724,6 +819,7 @@ input[type="text"]:focus, textarea:focus{
   var railPane = $("railPane"), chatPane = $("chatPane"), mobileTabs = $("mobileTabs");
   var proteinLayout = $("proteinLayout"), designerView = $("designerView"), viewToggleBtn = $("viewToggleBtn");
   var railToggleBtn = $("railToggleBtn");
+  var themeToggleBtn = $("themeToggleBtn");
   var exampleSelect = $("exampleSelect"), clearSketchBtn = $("clearSketchBtn"), cleanSketchBtn = $("cleanSketchBtn"), analyzeBtn = $("analyzeBtn");
   var sketcherHost = $("sketcherHost");
   var designerViewerContainer = $("designerViewerContainer"), designerViewerHint = $("designerViewerHint");
@@ -797,6 +893,55 @@ input[type="text"]:focus, textarea:focus{
     }
   }
 
+  /* ============================== one-time motion helpers ==============================
+     Signature moments only -- each fires once in response to a real state change (a message
+     rendering, a structure finishing loading), never ambient or looping. See frontend-design
+     guidance: one orchestrated moment beats scattered effects. */
+
+  // Re-plays a CSS animation that's already finished (classList.add is a no-op if the class is
+  // already present) by removing the class, forcing a reflow, then re-adding it.
+  function retrigger(el, className){
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+  }
+
+  var prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The one hero numeric moment (see .hero-score / --font-mono-hero): a docking "best affinity"
+  // value counts up from 0 to its real value instead of just appearing, marked by the server-
+  // generated HTML as <span class="hero-score" data-value="-8.65">&hellip;kcal/mol</span>.
+  function animateHeroScores(container){
+    var els = container.querySelectorAll(".hero-score[data-value]");
+    for(var i = 0; i < els.length; i++){
+      (function(el){
+        var target = parseFloat(el.getAttribute("data-value"));
+        var suffix = el.getAttribute("data-suffix") || "";
+        if(isNaN(target)) return;
+        if(prefersReducedMotion){ el.textContent = target.toFixed(2) + suffix; return; }
+        var start = performance.now(), duration = 900;
+        function tick(now){
+          var p = Math.min(1, (now - start) / duration);
+          var eased = 1 - Math.pow(1 - p, 3); // ease-out cubic
+          el.textContent = (target * eased).toFixed(2) + suffix;
+          if(p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })(els[i]);
+    }
+  }
+
+  // A single hairline sweep across the stage once a structure finishes loading -- removed from
+  // the DOM right after it plays, so it can never accumulate or look like an idle HUD element.
+  function triggerScanSweep(){
+    if(prefersReducedMotion) return;
+    var el = document.createElement("div");
+    el.className = "scan-sweep";
+    el.setAttribute("aria-hidden", "true");
+    document.querySelector(".stage").appendChild(el);
+    el.addEventListener("animationend", function(){ el.remove(); });
+  }
+
   /* ============================== chat log ============================== */
   // Only the current turn renders by default, in chatLatest -- a slim card above the composer.
   // Older turns live in chatLog, revealed via the history toggle. These are the SAME DOM nodes
@@ -822,6 +967,7 @@ input[type="text"]:focus, textarea:focus{
     var bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = html;
+    animateHeroScores(bubble);
     wrap.appendChild(bubble);
     chatLatest.appendChild(wrap);
     chatLatest.hidden = false;
@@ -852,7 +998,7 @@ input[type="text"]:focus, textarea:focus{
       // the opaque landing screen (z-index above everything) so it's invisible either way, and gets
       // replaced the moment the user's first query resolves to a real structure.
       moleculeId: DEFAULT_PDB_ID,
-      bgColor: { r: 5, g: 7, b: 10 },
+      bgColor: currentViewerBg(),
       hideControls: true,
       hideCanvasControls: ["controlToggle","controlInfo","selection","animation","trajectory"],
       pdbeLink: false,
@@ -1078,6 +1224,7 @@ input[type="text"]:focus, textarea:focus{
       var facts = await buildEntryFacts(id);
       if(!opts.skipReload){
         await viewerInstance.visual.update({ moleculeId: id, visualStyle: "cartoon" }, true);
+        syncViewerBg();
       }
       currentPdbId = id;
       entryFacts = facts;
@@ -1086,6 +1233,8 @@ input[type="text"]:focus, textarea:focus{
       if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null; }
       renderFacts(facts);
       viewerHint.hidden = true;
+      retrigger(currentEntry, "is-fresh");
+      if(!opts.skipReload) triggerScanSweep();
       if(!opts.silent){
         var lig = primaryLigand(facts);
         var msg = "Loaded <b>" + esc(facts.id) + "</b>  -  " + esc(titleCase(facts.title.split(",")[0].toLowerCase())) + ".";
@@ -1145,6 +1294,7 @@ input[type="text"]:focus, textarea:focus{
     viewerHint.hidden = false; viewerHint.textContent = "Loading " + file.name + "...";
     try{
       await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: "cartoon" }, true);
+      syncViewerBg();
       currentPdbId = null;
       entryFacts = null;
       customDataActive = true;
@@ -1229,6 +1379,7 @@ input[type="text"]:focus, textarea:focus{
         var poseChain = lastDockedPoseChain || "Z";
         var complexBlobUrl = URL.createObjectURL(new Blob([lastDockedComplexPdb], { type: "text/plain" }));
         await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, visualStyle: "cartoon" }, true);
+        syncViewerBg();
         pocketModeActive = true;
         // visual.update()'s own promise can resolve before the reload has actually finished
         // settling internally; selecting a loci right after it can otherwise land on stale data.
@@ -1254,6 +1405,7 @@ input[type="text"]:focus, textarea:focus{
         addMessage("assistant", "Here's your docked molecule in the <b>" + esc(lig.code) + "</b> pocket, with the surrounding residues (within 5 Å) and their hydrogen bonds to it shown  -  the native ligand (and any other bound molecules) are hidden so only your own structure shows.");
       } else {
         await viewerInstance.visual.update({ moleculeId: currentPdbId, ligandView: { label_comp_id: lig.code, auth_asym_id: lig.chain } }, true);
+        syncViewerBg();
         pocketModeActive = true;
         loading.parentElement.remove();
         addMessage("assistant", "Here's the binding pocket around <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ")  -  residues within 5 Å, with hydrogen bonds shown as dashed lines.");
@@ -1267,6 +1419,7 @@ input[type="text"]:focus, textarea:focus{
   async function restoreFullStructure(){
     if(pocketModeActive && currentPdbId){
       await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
+      syncViewerBg();
       pocketModeActive = false;
     }
   }
@@ -1356,6 +1509,7 @@ input[type="text"]:focus, textarea:focus{
       var opts = { visualStyle: style };
       if(currentPdbId) opts.moleculeId = currentPdbId;
       await viewerInstance.visual.update(opts, true);
+      syncViewerBg();
       pocketModeActive = false;
       loading.parentElement.remove();
       addMessage("assistant", "Switched to " + label + " representation.");
@@ -1389,6 +1543,7 @@ input[type="text"]:focus, textarea:focus{
     } else {
       await viewerInstance.visual.reset({ camera: true, theme: true });
     }
+    syncViewerBg();
     await viewerInstance.visual.toggleSpin(false, false);
     await viewerInstance.visual.visibility({ het: true, water: true, polymer: true });
     addMessage("assistant", "Reset to the default view.");
@@ -1554,11 +1709,17 @@ input[type="text"]:focus, textarea:focus{
       if(showDesigner) initMoleculeDesigner();
       return;
     }
-    designerView.classList.remove("designer-offscreen");
-    proteinLayout.hidden = showDesigner;
-    designerView.hidden = !showDesigner;
-    viewToggleBtn.textContent = showDesigner ? "Protein viewer" : "Molecule designer";
-    if(showDesigner) initMoleculeDesigner();
+    function applyView(){
+      designerView.classList.remove("designer-offscreen");
+      proteinLayout.hidden = showDesigner;
+      designerView.hidden = !showDesigner;
+      viewToggleBtn.textContent = showDesigner ? "Protein viewer" : "Molecule designer";
+      if(showDesigner) initMoleculeDesigner();
+    }
+    // A free cross-fade between the two full-screen views where the API exists; a plain instant
+    // swap everywhere else (incl. prefers-reduced-motion, which the API itself already respects).
+    if(document.startViewTransition) document.startViewTransition(applyView);
+    else applyView();
   }
 
   var designerInitPromise = null;
@@ -1663,7 +1824,7 @@ input[type="text"]:focus, textarea:focus{
       if(!designerViewerRendered){
         await designerViewer.render(designerViewerContainer, {
           customData: { url: blobUrl, format: "sdf", binary: false },
-          bgColor: { r: 5, g: 7, b: 10 },
+          bgColor: currentViewerBg(),
           hideControls: true,
           hideCanvasControls: ["controlToggle", "controlInfo", "selection", "animation", "trajectory"],
           visualStyle: "ball-and-stick"
@@ -1671,6 +1832,7 @@ input[type="text"]:focus, textarea:focus{
         designerViewerRendered = true;
       } else {
         await designerViewer.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false }, visualStyle: "ball-and-stick" }, true);
+        syncViewerBg();
       }
       designerViewerHint.hidden = true;
       designerCompareSection.hidden = !(currentPdbId || customDataActive);
@@ -1745,6 +1907,7 @@ input[type="text"]:focus, textarea:focus{
     var blobUrl = URL.createObjectURL(new Blob([lastDesignedSdf], { type: "text/plain" }));
     try{
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false } }, false);
+      syncViewerBg();
       setDesignerView(false);
       addMessage("assistant", "Added the designed molecule to the scene alongside the structure, for a rough size/shape comparison. It is just placed in the scene, not docked or aligned to the binding pocket &mdash; rotate around to compare by eye.");
     } catch(err){
@@ -1794,6 +1957,7 @@ input[type="text"]:focus, textarea:focus{
       lastDockedForPdbId = currentPdbId;
       var blobUrl = URL.createObjectURL(new Blob([data.bestPosePdb], { type: "text/plain" }));
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
+      syncViewerBg();
       setDesignerView(false, silent);
 
       var best = data.poses[0];
@@ -1801,7 +1965,7 @@ input[type="text"]:focus, textarea:focus{
       var poseRows = data.poses.map(function(p){
         return '<div class="risk-row"><span>Pose ' + p.rank + '</span><span class="v mono">' + p.affinity.toFixed(2) + ' kcal/mol</span></div>';
       }).join("");
-      var statRows = '<div class="risk-row"><span>Best affinity (Vina score)</span><span class="v mono">' + best.affinity.toFixed(2) + ' kcal/mol</span></div>';
+      var statRows = '<div class="risk-row"><span>Best affinity (Vina score)</span><span class="hero-score" data-value="' + best.affinity.toFixed(2) + '" data-suffix=" kcal/mol">0.00 kcal/mol</span></div>';
       if(le !== null){
         statRows += '<div class="risk-row"><span>Ligand efficiency</span><span class="v mono">' + le.toFixed(2) + ' kcal/mol per heavy atom</span></div>';
       }
@@ -2070,6 +2234,7 @@ input[type="text"]:focus, textarea:focus{
     try{
       var blobUrl = URL.createObjectURL(new Blob([r.bestPosePdb], { type: "text/plain" }));
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
+      syncViewerBg();
       lastDockedPosePdb = r.bestPosePdb;
       lastDockedComplexPdb = r.complexPdb;
       lastDockedPoseChain = r.poseChain;
@@ -2178,6 +2343,33 @@ input[type="text"]:focus, textarea:focus{
 
   viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
   railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
+
+  function applyTheme(theme){
+    document.documentElement.setAttribute("data-theme", theme);
+    var label = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+    themeToggleBtn.title = label;
+    themeToggleBtn.setAttribute("aria-label", label);
+    // Mol*'s own canvas doesn't follow page CSS -- push the matching background to both viewer
+    // instances that currently exist (the designer one may not have been created yet).
+    var rgb = currentViewerBg();
+    if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(rgb);
+    if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(rgb);
+  }
+  themeToggleBtn.addEventListener("click", function(){
+    var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    function flip(){ applyTheme(next); try{ localStorage.setItem("pb-theme", next); }catch(e){} }
+    if(document.startViewTransition) document.startViewTransition(flip);
+    else flip();
+  });
+  applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
+  // Keeps following the OS-level setting live, but only until the user makes an explicit choice
+  // above -- the same rule the inline <head> boot script uses (see pb-theme in localStorage).
+  try{
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", function(ev){
+      if(localStorage.getItem("pb-theme")) return;
+      applyTheme(ev.matches ? "light" : "dark");
+    });
+  }catch(e){ /* matchMedia listener unsupported -- the static boot-time detection still applies */ }
   var chatMinimizeBtn = $("chatMinimizeBtn");
   chatMinimizeBtn.addEventListener("click", function(){
     var collapsed = chatPane.classList.toggle("collapsed");
