@@ -224,7 +224,11 @@ input[type="text"]:focus, textarea:focus{
    answer shown above it; the full back-and-forth stays one click away via the history toggle) ---------- */
 .chat-latest{
   padding:14px 16px 4px; display:flex; flex-direction:column; gap:7px;
-  max-height:220px; overflow-y:auto; opacity:1;
+  /* a busy turn (several status messages in a row, e.g. a dock workflow's "finding X" / "loaded Y" /
+     "docking failed") used to be able to fill 220px here -- plus the floating panel's own chrome,
+     that covered a real chunk of the 3D viewer behind it. Capped lower so it never dominates the
+     screen; scrolls internally (not hidden) so nothing in the current turn is lost. */
+  max-height:140px; overflow-y:auto; opacity:1;
   transition:opacity .22s ease, max-height .4s var(--ease-out);
 }
 .chat-latest[hidden]{ display:none; }
