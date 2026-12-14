@@ -1,0 +1,2019 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protein Bench</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* --- inlined pdbe-molstar.css (vendored, no build step) --- */
+/**
+ * pdbe-molstar
+ * @version 3.3.0
+ * @link https://github.com/PDBeurope/pdbe-molstar
+ * @license Apache 2.0
+ */
+
+.msp-plugin{font-family:"Helvetica Neue","Segoe UI",Helvetica,"Source Sans Pro",Arial,sans-serif;font-size:14px;line-height:1.42857143;position:absolute;left:0;top:0;right:0;bottom:0;/*! normalize.css v3.0.3 | MIT License | github.com/necolas/normalize.css */}.msp-plugin *{box-sizing:border-box}.msp-plugin [hidden],.msp-plugin template{display:none}.msp-plugin a{background-color:rgba(0,0,0,0)}.msp-plugin a:active,.msp-plugin a:hover{outline:0}.msp-plugin abbr[title]{border-bottom:1px dotted}.msp-plugin b,.msp-plugin strong{font-weight:bold}.msp-plugin small{font-size:80%}.msp-plugin img{border:0}.msp-plugin svg:not(:root){overflow:hidden}.msp-plugin button,.msp-plugin input,.msp-plugin optgroup,.msp-plugin select,.msp-plugin textarea{color:inherit;font:inherit;margin:0}.msp-plugin button{overflow:visible}.msp-plugin button,.msp-plugin select{text-transform:none}.msp-plugin button,.msp-plugin html input[type=button],.msp-plugin input[type=reset],.msp-plugin input[type=submit]{-webkit-appearance:button;cursor:pointer}.msp-plugin button[disabled],.msp-plugin html input[disabled]{cursor:default}.msp-plugin button::-moz-focus-inner,.msp-plugin input::-moz-focus-inner{border:0;padding:0}.msp-plugin input{line-height:normal}.msp-plugin input[type=checkbox],.msp-plugin input[type=radio]{box-sizing:border-box;padding:0}.msp-plugin input[type=number]::-webkit-inner-spin-button,.msp-plugin input[type=number]::-webkit-outer-spin-button{height:auto}.msp-plugin textarea{overflow:auto}.msp-plugin .msp-layout-expanded,.msp-plugin .msp-layout-standard{left:0;right:0;top:0;bottom:0}.msp-plugin .msp-layout-standard{border:1px solid #313645}.msp-plugin .msp-layout-region{overflow:hidden}.msp-plugin .msp-layout-static,.msp-plugin .msp-layout-scrollable{position:absolute}.msp-plugin .msp-scrollable{overflow-y:auto}.msp-plugin .msp-scrollable-container{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto}.msp-plugin .msp-layout-static{overflow:hidden}.msp-plugin .msp-layout-top .msp-layout-static,.msp-plugin .msp-layout-main .msp-layout-static,.msp-plugin .msp-layout-bottom .msp-layout-static{left:0;right:0;top:0;bottom:0}.msp-plugin .msp-layout-right .msp-layout-static{left:0;right:0;top:0;bottom:0}.msp-plugin .msp-layout-right .msp-layout-scrollable{left:0;right:0;top:43px;bottom:0}.msp-plugin .msp-layout-left .msp-layout-static{left:0;right:0;bottom:0;top:0}.msp-plugin .msp-layout-standard-outside{position:absolute}.msp-plugin .msp-layout-standard-outside .msp-layout-main{position:absolute;left:0;right:0;bottom:0;top:0}.msp-plugin .msp-layout-standard-outside .msp-layout-top{position:absolute;right:0;height:97px;top:-97px;width:50%;border-left:1px solid #313645;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-outside .msp-layout-bottom{position:absolute;left:0;right:0;height:97px;top:-97px;width:50%;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-outside .msp-layout-right{position:absolute;width:50%;right:0;bottom:-295px;height:295px;border-left:1px solid #313645;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-outside .msp-layout-left{position:absolute;width:50%;left:0;bottom:0;bottom:-295px;height:295px;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-right .msp-layout-left{width:100%}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-left .msp-layout-right{width:100%;border-left:none}.msp-plugin .msp-layout-standard-outside .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-standard-outside .msp-layout-collapse-left .msp-layout-right{left:32px;width:auto}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-top .msp-layout-bottom{width:100%;border-left:none}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-standard-outside .msp-layout-hide-bottom .msp-layout-top{width:100%;border-left:none}.msp-plugin .msp-layout-standard-landscape{position:absolute}.msp-plugin .msp-layout-standard-landscape .msp-layout-main{position:absolute;left:330px;right:300px;bottom:70px;top:100px}.msp-plugin .msp-layout-standard-landscape .msp-layout-top{position:absolute;left:330px;right:300px;height:100px;top:0;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-landscape .msp-layout-bottom{position:absolute;left:330px;right:300px;height:70px;bottom:0;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-landscape .msp-layout-right{position:absolute;width:300px;right:0;bottom:0;top:0;border-left:1px solid #313645}.msp-plugin .msp-layout-standard-landscape .msp-layout-left{position:absolute;width:330px;left:0;bottom:0;top:0;border-right:1px solid #313645}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-right .msp-layout-main,.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-right .msp-layout-top,.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-right .msp-layout-bottom{right:0}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-left .msp-layout-main,.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-left .msp-layout-top,.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-left .msp-layout-bottom{left:0}.msp-plugin .msp-layout-standard-landscape .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-standard-landscape .msp-layout-collapse-left .msp-layout-main,.msp-plugin .msp-layout-standard-landscape .msp-layout-collapse-left .msp-layout-top,.msp-plugin .msp-layout-standard-landscape .msp-layout-collapse-left .msp-layout-bottom{left:32px}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-bottom .msp-layout-main{bottom:0}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-standard-landscape .msp-layout-hide-top .msp-layout-main{top:0}.msp-plugin .msp-layout-standard-portrait{position:absolute}.msp-plugin .msp-layout-standard-portrait .msp-layout-main{position:absolute;left:0;right:0;bottom:361px;top:97px}.msp-plugin .msp-layout-standard-portrait .msp-layout-top{position:absolute;right:0;height:97px;top:0;width:50%;border-left:1px solid #313645;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-portrait .msp-layout-bottom{position:absolute;left:0;right:0;height:97px;width:50%;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-portrait .msp-layout-right{position:absolute;width:50%;right:0;bottom:0;height:361px;border-left:1px solid #313645;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-portrait .msp-layout-left{position:absolute;width:50%;left:0;bottom:0;height:361px;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-right .msp-layout-left{width:100%}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-left .msp-layout-right{width:100%;border-left:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-right.msp-layout-hide-left .msp-layout-main{bottom:0}.msp-plugin .msp-layout-standard-portrait .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-standard-portrait .msp-layout-collapse-left .msp-layout-right{left:32px;width:auto}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-top .msp-layout-bottom{width:100%;border-left:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-bottom .msp-layout-top{width:100%;border-left:none}.msp-plugin .msp-layout-standard-portrait .msp-layout-hide-top.msp-layout-hide-bottom .msp-layout-main{top:0}.msp-plugin .msp-layout-standard-reactive{position:absolute}@media(orientation: landscape),(min-width: 1000px){.msp-plugin .msp-layout-standard-reactive .msp-layout-main{position:absolute;left:330px;right:300px;bottom:70px;top:100px}.msp-plugin .msp-layout-standard-reactive .msp-layout-top{position:absolute;left:330px;right:300px;height:100px;top:0;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-bottom{position:absolute;left:330px;right:300px;height:70px;bottom:0;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-right{position:absolute;width:300px;right:0;bottom:0;top:0;border-left:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-left{position:absolute;width:330px;left:0;bottom:0;top:0;border-right:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-main,.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-top,.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-bottom{right:0}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-main,.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-top,.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-bottom{left:0}.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-main,.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-top,.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-bottom{left:32px}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-bottom .msp-layout-main{bottom:0}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-top .msp-layout-main{top:0}}@media(orientation: portrait)and (max-width: 1000px){.msp-plugin .msp-layout-standard-reactive .msp-layout-main{position:absolute;left:0;right:0;bottom:361px;top:97px}.msp-plugin .msp-layout-standard-reactive .msp-layout-top{position:absolute;right:0;height:97px;top:0;width:50%;border-left:1px solid #313645;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-bottom{position:absolute;left:0;right:0;height:97px;width:50%;border-bottom:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-right{position:absolute;width:50%;right:0;bottom:0;height:361px;border-left:1px solid #313645;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-left{position:absolute;width:50%;left:0;bottom:0;height:361px;border-top:1px solid #313645}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right .msp-layout-left{width:100%}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-left .msp-layout-right{width:100%;border-left:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-right.msp-layout-hide-left .msp-layout-main{bottom:0}.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-standard-reactive .msp-layout-collapse-left .msp-layout-right{left:32px;width:auto}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-top .msp-layout-bottom{width:100%;border-left:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-bottom .msp-layout-top{width:100%;border-left:none}.msp-plugin .msp-layout-standard-reactive .msp-layout-hide-top.msp-layout-hide-bottom .msp-layout-main{top:0}}.msp-plugin .msp-layout-expanded{position:fixed}@media(orientation: landscape){.msp-plugin .msp-layout-expanded .msp-layout-main{position:absolute;left:330px;right:300px;bottom:70px;top:100px}.msp-plugin .msp-layout-expanded .msp-layout-top{position:absolute;left:330px;right:300px;height:100px;top:0;border-bottom:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-bottom{position:absolute;left:330px;right:300px;height:70px;bottom:0;border-top:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-right{position:absolute;width:300px;right:0;bottom:0;top:0;border-left:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-left{position:absolute;width:330px;left:0;bottom:0;top:0;border-right:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-main,.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-top,.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-bottom{right:0}.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-main,.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-top,.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-bottom{left:0}.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-main,.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-top,.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-bottom{left:32px}.msp-plugin .msp-layout-expanded .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-bottom .msp-layout-main{bottom:0}.msp-plugin .msp-layout-expanded .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-top .msp-layout-main{top:0}}@media(orientation: portrait){.msp-plugin .msp-layout-expanded .msp-layout-main{position:absolute;left:0;right:0;bottom:361px;top:97px}.msp-plugin .msp-layout-expanded .msp-layout-top{position:absolute;right:0;height:97px;top:0;width:50%;border-left:1px solid #313645;border-bottom:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-bottom{position:absolute;left:0;right:0;height:97px;width:50%;border-bottom:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-right{position:absolute;width:50%;right:0;bottom:0;height:361px;border-left:1px solid #313645;border-top:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-left{position:absolute;width:50%;left:0;bottom:0;height:361px;border-top:1px solid #313645}.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-right{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-right .msp-layout-left{width:100%}.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-left{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-left .msp-layout-right{width:100%;border-left:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-right.msp-layout-hide-left .msp-layout-main{bottom:0}.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-left{width:32px}.msp-plugin .msp-layout-expanded .msp-layout-collapse-left .msp-layout-right{left:32px;width:auto}.msp-plugin .msp-layout-expanded .msp-layout-hide-top .msp-layout-top{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-top .msp-layout-bottom{width:100%;border-left:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-bottom .msp-layout-bottom{display:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-bottom .msp-layout-top{width:100%;border-left:none}.msp-plugin .msp-layout-expanded .msp-layout-hide-top.msp-layout-hide-bottom .msp-layout-main{top:0}}.msp-plugin ::-webkit-scrollbar{width:10px;height:10px}.msp-plugin ::-webkit-scrollbar-track{border-radius:0;background-color:#16191f}.msp-plugin ::-webkit-scrollbar-thumb{border-radius:0;background-color:#0e0f14}.msp-plugin .msp-form-control,.msp-plugin .msp-control-row select,.msp-plugin .msp-control-row button,.msp-plugin .msp-control-row input[type=text],.msp-plugin .msp-btn{display:block;width:100%;background:#0c0d11;border:none;padding:0 10px;line-height:30px;height:32px;-webkit-appearance:none;-moz-appearance:none;appearance:none;-webkit-box-shadow:none;box-shadow:none;background-image:none}.msp-plugin .msp-form-control::-moz-placeholder,.msp-plugin .msp-control-row select::-moz-placeholder,.msp-plugin .msp-control-row button::-moz-placeholder,.msp-plugin .msp-control-row input[type=text]::-moz-placeholder,.msp-plugin .msp-btn::-moz-placeholder{color:#637ca0;opacity:1}.msp-plugin .msp-form-control:-ms-input-placeholder,.msp-plugin .msp-control-row select:-ms-input-placeholder,.msp-plugin .msp-control-row button:-ms-input-placeholder,.msp-plugin .msp-control-row input[type=text]:-ms-input-placeholder,.msp-plugin .msp-btn:-ms-input-placeholder{color:#637ca0}.msp-plugin .msp-form-control::-webkit-input-placeholder,.msp-plugin .msp-control-row select::-webkit-input-placeholder,.msp-plugin .msp-control-row button::-webkit-input-placeholder,.msp-plugin .msp-control-row input[type=text]::-webkit-input-placeholder,.msp-plugin .msp-btn::-webkit-input-placeholder{color:#637ca0}.msp-plugin .msp-form-control:hover,.msp-plugin .msp-control-row select:hover,.msp-plugin .msp-control-row button:hover,.msp-plugin .msp-control-row input[type=text]:hover,.msp-plugin .msp-btn:hover{color:#51a2fb;background-color:#16191f;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-form-control:active,.msp-plugin .msp-control-row select:active,.msp-plugin .msp-control-row button:active,.msp-plugin .msp-control-row input[type=text]:active,.msp-plugin .msp-btn:active,.msp-plugin .msp-form-control:focus,.msp-plugin .msp-control-row select:focus,.msp-plugin .msp-control-row button:focus,.msp-plugin .msp-control-row input[type=text]:focus,.msp-plugin .msp-btn:focus{color:#ccd4e0;background-color:#0c0d11;border:none;outline-offset:0;outline:none}.msp-plugin .msp-form-control[disabled],.msp-plugin .msp-control-row select[disabled],.msp-plugin .msp-control-row button[disabled],.msp-plugin .msp-control-row input[disabled][type=text],.msp-plugin [disabled].msp-btn,.msp-plugin .msp-form-control[readonly],.msp-plugin .msp-control-row select[readonly],.msp-plugin .msp-control-row button[readonly],.msp-plugin .msp-control-row input[readonly][type=text],.msp-plugin [readonly].msp-btn,fieldset[disabled] .msp-plugin .msp-form-control,fieldset[disabled] .msp-plugin .msp-control-row select,fieldset[disabled] .msp-plugin .msp-control-row button,fieldset[disabled] .msp-plugin .msp-control-row input[type=text],fieldset[disabled] .msp-plugin .msp-btn{background:#111318;opacity:.35}.msp-plugin .msp-btn,.msp-plugin .msp-control-row button{display:inline-block;margin-bottom:0;text-align:center;touch-action:manipulation;cursor:pointer;background-image:none;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;padding:0 10px;line-height:32px;border:none;-moz-box-sizing:border-box;box-sizing:border-box}.msp-plugin .msp-btn[disabled],.msp-plugin .msp-control-row button[disabled]{background:#111318;opacity:.35}.msp-plugin .msp-btn-block,.msp-plugin .msp-control-row button{display:block;width:100%}.msp-plugin .msp-btn,.msp-plugin .msp-control-row button,.msp-plugin .msp-btn:active,.msp-plugin .msp-btn-link:focus,.msp-plugin .msp-btn:hover{outline:none}.msp-plugin .msp-material-icon svg{display:inline-flex;vertical-align:middle;font-size:1.2em;margin-bottom:3px;fill:currentColor;width:1em;height:1em;flex-shrink:0;user-select:none}.msp-plugin .msp-btn-block>.msp-material-icon,.msp-plugin .msp-control-row button>.msp-material-icon{margin-left:0;margin-right:.4em}.msp-plugin .msp-btn-childless>.msp-material-icon{margin-left:0;margin-right:0}.msp-plugin .msp-btn-icon{border:none;height:32px;width:32px;line-height:32px;padding:0;text-align:center}.msp-plugin .msp-btn-icon:hover{color:#51a2fb;background-color:#16191f;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-btn-icon[disabled],.msp-plugin .msp-btn-icon[disabled]:hover,.msp-plugin .msp-btn-icon[disabled]:active{color:#637ca0}.msp-plugin .msp-btn-icon-small{border:none;height:32px;width:20px;line-height:32px;padding:0;text-align:center}.msp-plugin .msp-btn-icon-small:hover{color:#51a2fb;background-color:#16191f;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-btn-icon-small[disabled],.msp-plugin .msp-btn-icon-small[disabled]:hover,.msp-plugin .msp-btn-icon-small[disabled]:active{color:#637ca0}.msp-plugin .msp-btn-link{font-weight:normal;border-radius:0}.msp-plugin .msp-btn-link,.msp-plugin .msp-btn-link:active,.msp-plugin .msp-btn-link.active,.msp-plugin .msp-btn-link[disabled],fieldset[disabled] .msp-plugin .msp-btn-link{background-color:rgba(0,0,0,0);-webkit-box-shadow:none;box-shadow:none}.msp-plugin .msp-btn-link,.msp-plugin .msp-btn-link:hover,.msp-plugin .msp-btn-link:focus,.msp-plugin .msp-btn-link:active{border-color:rgba(0,0,0,0)}.msp-plugin .msp-btn-link:hover,.msp-plugin .msp-btn-link:focus{text-decoration:none;background-color:rgba(0,0,0,0)}.msp-plugin .msp-btn-link[disabled]:hover,.msp-plugin .msp-btn-link[disabled]:focus,fieldset[disabled] .msp-plugin .msp-btn-link:hover,fieldset[disabled] .msp-plugin .msp-btn-link:focus{text-decoration:none}.msp-plugin .msp-btn-link .msp-icon{font-size:100%}.msp-plugin .msp-btn-link,.msp-plugin .msp-btn-link:active,.msp-plugin .msp-btn-link:focus{color:#ccd4e0;text-decoration:none}.msp-plugin .msp-btn-link:hover{color:#51a2fb;text-decoration:none}.msp-plugin .msp-btn-link-toggle-on{color:#ccd4e0}.msp-plugin .msp-btn-link-toggle-off,.msp-plugin .msp-btn-link-toggle-off:active,.msp-plugin .msp-btn-link-toggle-off:focus{color:#637ca0 !important}.msp-plugin .msp-btn-link-toggle-off:hover,.msp-plugin .msp-btn-link-toggle-on:hover{color:#51a2fb !important}.msp-plugin .msp-btn-action,.msp-plugin .msp-btn-action:active,.msp-plugin .msp-btn-action:focus{color:#ccd4e0;background:#0c0d11}.msp-plugin .msp-btn-action:hover{color:#51a2fb;background:#060709}.msp-plugin .msp-btn-action[disabled],.msp-plugin .msp-btn-action[disabled]:hover,.msp-plugin .msp-btn-action[disabled]:active,.msp-plugin .msp-btn-action[disabled]:focus{color:#c9d1de}.msp-plugin .msp-btn-commit-on,.msp-plugin .msp-btn-commit-on:active,.msp-plugin .msp-btn-commit-on:focus{color:#68befd;background:#0d0e12}.msp-plugin .msp-btn-commit-on:hover{color:#51a2fb;background:#07080b}.msp-plugin .msp-btn-commit-on[disabled],.msp-plugin .msp-btn-commit-on[disabled]:hover,.msp-plugin .msp-btn-commit-on[disabled]:active,.msp-plugin .msp-btn-commit-on[disabled]:focus{color:#63bcfd}.msp-plugin .msp-btn-commit-off,.msp-plugin .msp-btn-commit-off:active,.msp-plugin .msp-btn-commit-off:focus{color:#ccd4e0;background:#090a0c}.msp-plugin .msp-btn-commit-off:hover{color:#51a2fb;background:#030405}.msp-plugin .msp-btn-commit-off[disabled],.msp-plugin .msp-btn-commit-off[disabled]:hover,.msp-plugin .msp-btn-commit-off[disabled]:active,.msp-plugin .msp-btn-commit-off[disabled]:focus{color:#c9d1de}.msp-plugin .msp-btn-remove:hover{color:#f2f4f7}.msp-plugin .msp-btn-commit-on:hover{color:#0393fc}.msp-plugin .msp-btn-action{height:32px;line-height:32px}.msp-plugin input[type=file]{display:block}.msp-plugin input[type=range]{display:block;width:100%}.msp-plugin select[multiple],.msp-plugin select[size]{height:auto}.msp-plugin textarea.msp-form-control,.msp-plugin textarea.msp-btn{height:auto}.msp-plugin .msp-control-top-offset{margin-top:1px}.msp-plugin .msp-btn-commit{text-align:right;padding-top:0;padding-bottom:0;padding-right:10px;padding-left:0;line-height:32px;border:none;overflow:hidden;font-weight:bold}.msp-plugin .msp-btn-commit .msp-icon{display:block-inline;line-height:32px;width:32px;text-align:center}.msp-plugin select.msp-form-control,.msp-plugin .msp-control-row select,.msp-plugin select.msp-btn{background:none;background-color:#0c0d11;background-size:8px 12px;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAUCAMAAACzvE1FAAAADFBMVEUzMzMzMzMzMzMzMzMKAG/3AAAAA3RSTlMAf4C/aSLHAAAAPElEQVR42q3NMQ4AIAgEQTn//2cLdRKppSGzBYwzVXvznNWs8C58CiussPJj8h6NwgorrKRdTvuV9v16Afn0AYFOB7aYAAAAAElFTkSuQmCC);background-repeat:no-repeat;background-position:right 10px center;padding-right:24px}.msp-plugin select.msp-form-control:-moz-focusring,.msp-plugin .msp-control-row select:-moz-focusring,.msp-plugin select.msp-btn:-moz-focusring{color:rgba(0,0,0,0);text-shadow:0 0 0 #ccd4e0}.msp-plugin .msp-default-bg{background:#111318}.msp-plugin .msp-transparent-bg{background:rgba(0,0,0,0)}.msp-plugin .msp-no-hover-outline:hover{color:#51a2fb;background-color:inherit;border:none;outline-offset:0 !important;outline:none !important}.msp-plugin .msp-icon-inline{margin-right:8px}.msp-plugin .msp-control-row{position:relative;height:32px;background:#111318;margin-top:1px}.msp-plugin .msp-control-row>span.msp-control-row-label,.msp-plugin .msp-control-row>button.msp-control-button-label{line-height:32px;display:block;width:120px;text-align:right;padding:0 10px;color:#9cacc3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default}.msp-plugin .msp-control-row>button.msp-control-button-label{background:#111318;cursor:pointer}.msp-plugin .msp-control-row .msp-control-current{background:#111318}.msp-plugin .msp-control-row>div.msp-control-row-ctrl{position:absolute;left:120px;top:0;right:0;bottom:0}.msp-plugin .msp-control-row>div{background:#0c0d11}.msp-plugin .msp-control-row>.msp-flex-row,.msp-plugin .msp-control-row>.msp-state-image-row{background:#111318}.msp-plugin .msp-control-label-short>span{width:80px !important}.msp-plugin .msp-control-label-short>div:nth-child(2){left:80px !important}.msp-plugin .msp-control-col-2{float:left;width:50%}.msp-plugin .msp-control-twoline{height:64px !important}.msp-plugin .msp-control-group{position:relative}.msp-plugin .msp-toggle-button .msp-icon{display:inline-block;margin-right:6px}.msp-plugin .msp-toggle-button>div>button:hover{border-color:#16191f !important;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-slider>div:first-child{position:absolute;top:0;left:18px;bottom:0;right:62px;display:flex}.msp-plugin .msp-slider>div:last-child{position:absolute;height:32px;line-height:32px;text-align:center;right:0;width:50px;top:0;bottom:0}.msp-plugin .msp-slider input[type=text]{padding-right:6px;padding-left:4px;font-size:80%;text-align:right}.msp-plugin .msp-slider2>div:first-child{position:absolute;height:32px;line-height:32px;text-align:center;left:0;width:25px;top:0;bottom:0;font-size:80%}.msp-plugin .msp-slider2>div:nth-child(2){position:absolute;top:0;left:35px;bottom:0;right:37px;display:flex}.msp-plugin .msp-slider2>div:last-child{position:absolute;height:32px;line-height:32px;text-align:center;right:0;width:25px;top:0;bottom:0;font-size:80%}.msp-plugin .msp-slider2 input[type=text]{padding-right:4px;padding-left:4px;font-size:80%;text-align:center}.msp-plugin .msp-toggle-color-picker button{border:10px solid #0c0d11 !important;margin:0;text-align:center;padding-right:10px;padding-left:10px}.msp-plugin .msp-toggle-color-picker button:hover{border-color:#16191f !important;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-toggle-color-picker .msp-color-picker{position:absolute;z-index:100000;background:#111318;border-top:1px solid #111318;padding-bottom:5px;width:100%}.msp-plugin .msp-toggle-color-picker-above .msp-color-picker{top:-85px;height:85px}.msp-plugin .msp-toggle-color-picker-below .msp-color-picker{top:32px;height:80px}.msp-plugin .msp-control-offset{padding-left:10px}.msp-plugin .msp-accent-offset{padding-left:1px;margin-left:8px;border-left:2px solid #d67118}.msp-plugin .msp-control-group-wrapper{margin-bottom:0px;margin-top:1px}.msp-plugin .msp-control-group-header{background:#111318}.msp-plugin .msp-control-group-header>button,.msp-plugin .msp-control-group-header div{padding-left:4px;text-align:left;height:24px !important;line-height:24px !important;font-size:85% !important;background:#111318 !important;color:#9cacc3}.msp-plugin .msp-control-group-header .msp-icon{height:24px !important;line-height:24px !important}.msp-plugin .msp-control-group-header>span{padding-left:5px;line-height:21.3333333333px;font-size:70%;background:#111318;color:#9cacc3}.msp-plugin .msp-control-current{background:#111318}.msp-plugin .msp-control-group-footer{background:#1c1f27;height:5px;font-size:1px;margin-top:1px}.msp-plugin .msp-control-group-expander{display:block;position:absolute;line-height:32px;padding:0;left:0;top:0;width:120px;text-align:left;background:rgba(0,0,0,0)}.msp-plugin .msp-control-group-expander .msp-icon{line-height:29px;width:31px;text-align:center;font-size:100%}.msp-plugin .msp-plugin-layout_controls{position:absolute;left:10px;top:10px}.msp-plugin .msp-plugin-layout_controls>button:first-child{margin-right:6px}.msp-plugin .msp-empty-control{display:none}.msp-plugin .msp-control .msp-btn-block,.msp-plugin .msp-control .msp-control-row button,.msp-plugin .msp-control-row .msp-control button{margin-bottom:0px;margin-top:0px}.msp-plugin .msp-row-text{height:32px;position:relative;background:#111318;margin-top:1px}.msp-plugin .msp-row-text>div{line-height:32px;text-align:center;color:#9cacc3}.msp-plugin .msp-help span{display:none}.msp-plugin .msp-help:hover span{display:inline-block;background:linear-gradient(#111318, rgba(17, 19, 24, 0.8))}.msp-plugin .msp-help-text{position:relative;background:#111318;margin-top:1px}.msp-plugin .msp-help-text>div{padding:5px 10px;text-align:left;color:#9cacc3}.msp-plugin .msp-help-text>p{padding:5px 10px;text-align:left;color:#9cacc3}.msp-plugin .msp-help-description{font-style:italic}.msp-plugin .msp-help-legend{padding-top:10px}.msp-plugin .msp-scale-legend>div{width:100%;height:30px}.msp-plugin .msp-scale-legend>div>span{padding:5px;color:#fff;font-weight:bold;background-color:rgba(0,0,0,.2)}.msp-plugin .msp-table-legend>div{margin-right:5px;display:inline-flex}.msp-plugin .msp-table-legend>div .msp-table-legend-color{width:30px;height:20px}.msp-plugin .msp-table-legend>div .msp-table-legend-text{margin:0 5px}.msp-plugin .msp-image-preview{position:relative;background:#111318;margin-top:1px;padding:10px}.msp-plugin .msp-image-preview canvas{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.msp-plugin .msp-image-preview>span{margin-top:6px;display:block;text-align:center;font-size:80%;line-height:15px}.msp-plugin .msp-copy-image-wrapper{position:relative}.msp-plugin .msp-copy-image-wrapper div{font-weight:bold;padding:3px;margin:1px 0;width:100%;background:#0c0d11;text-align:center}.msp-plugin .msp-copy-image-wrapper img{margin-top:1px}.msp-plugin .msp-control-text-area-wrapper,.msp-plugin .msp-text-area-wrapper{position:relative}.msp-plugin .msp-control-text-area-wrapper textarea,.msp-plugin .msp-text-area-wrapper textarea{border:none;width:100%;height:100%;background:#0c0d11;padding:5px 10px;resize:none;font-size:12px;line-height:16px}.msp-plugin .msp-control-text-area-wrapper{height:64px !important}.msp-plugin .msp-text-area-wrapper{height:96px !important}.msp-plugin .msp-slider-base{position:relative;height:14px;padding:5px 0;width:100%;border-radius:6px;align-self:center;box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}.msp-plugin .msp-slider-base *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}.msp-plugin .msp-slider-base-rail{position:absolute;width:100%;background-color:#1f222b;height:4px;border-radius:2px}.msp-plugin .msp-slider-base-track{position:absolute;left:0;height:4px;border-radius:6px;background-color:tint(#ccd4e0, 60%)}.msp-plugin .msp-slider-base-handle{position:absolute;margin-left:-11px;margin-top:-9px;width:22px;height:22px;cursor:pointer;border-radius:50%;background-color:#ccd4e0;border:4px solid #1f222b}.msp-plugin .msp-slider-base-handle:hover{background-color:#51a2fb}.msp-plugin .msp-slider-base-mark{position:absolute;top:18px;left:0;width:100%;font-size:12px}.msp-plugin .msp-slider-base-mark-text{position:absolute;display:inline-block;vertical-align:middle;text-align:center;cursor:pointer;color:#999}.msp-plugin .msp-slider-base-mark-text-active{color:#666}.msp-plugin .msp-slider-base-step{position:absolute;width:100%;height:4px;background:rgba(0,0,0,0)}.msp-plugin .msp-slider-base-dot{position:absolute;bottom:-2px;margin-left:-4px;width:8px;height:8px;border:2px solid #e9e9e9;background-color:#fff;cursor:pointer;border-radius:50%;vertical-align:middle}.msp-plugin .msp-slider-base-dot:first-child{margin-left:-4px}.msp-plugin .msp-slider-base-dot:last-child{margin-left:-4px}.msp-plugin .msp-slider-base-dot-active{border-color:tint(#ccd4e0, 50%)}.msp-plugin .msp-slider-base-disabled{background:#111318;opacity:.35}.msp-plugin .msp-slider-base-disabled .msp-slider-base-handle,.msp-plugin .msp-slider-base-disabled .msp-slider-base-dot{cursor:not-allowed}.msp-plugin .msp-slider-base-disabled .msp-slider-base-mark-text,.msp-plugin .msp-slider-base-disabled .msp-slider-base-dot{cursor:not-allowed !important}.msp-plugin .msp-description{padding:10px;font-size:85%;background:#111318;text-align:center;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;font-weight:light;cursor:default}.msp-plugin .msp-description:not(:first-child){border-top:1px solid #1f222b}.msp-plugin .msp-color-picker input{color:#000 !important}.msp-plugin .msp-no-webgl{position:absolute;width:100%;height:100%;left:0;top:0;display:table;text-align:center;background:#111318}.msp-plugin .msp-no-webgl>div b{font-size:120%}.msp-plugin .msp-no-webgl>div{display:table-cell;vertical-align:middle;text-align:center;width:100%;height:100%}.msp-plugin .msp-loader-msp-btn-file{position:relative;overflow:hidden}.msp-plugin .msp-loader-msp-btn-file input[type=file]{position:absolute;top:0;right:0;min-width:100%;min-height:100%;font-size:100px;text-align:right;filter:alpha(opacity=0);opacity:0;outline:none;background:#fff;cursor:inherit;display:block}.msp-plugin .msp-controls-section{margin-bottom:10px}.msp-plugin .msp-combined-color-button{border:4px solid #0c0d11 !important;margin:0;text-align:center;padding-right:10px;padding-left:10px}.msp-plugin .msp-combined-color-button:hover{border-color:#16191f !important;border:none;outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-combined-color-swatch{width:100%;display:grid;grid-gap:1px;grid-template-columns:repeat(6, auto)}.msp-plugin .msp-combined-color-swatch .msp-btn:hover,.msp-plugin .msp-combined-color-swatch .msp-control-row button:hover,.msp-plugin .msp-control-row .msp-combined-color-swatch button:hover{outline-offset:-1px !important;outline:1px solid #363c4c !important}.msp-plugin .msp-action-select{position:relative}.msp-plugin .msp-action-select select{padding-left:42px}.msp-plugin .msp-action-select option:first-child{color:#9cacc3}.msp-plugin .msp-action-select>.msp-icon{display:block;top:0;left:10px;position:absolute;line-height:32px}.msp-plugin .msp-simple-help-section{height:28px;line-height:28px;margin-top:5px;margin-bottom:5px;padding:0 10px;font-weight:500;background:#111318;color:#ccd4e0}.msp-plugin .msp-left-panel-controls-buttons{position:absolute;width:32px;top:0;bottom:0;padding-top:10px;background:#111318}.msp-plugin .msp-left-panel-controls-buttons-bottom{position:absolute;bottom:0}.msp-plugin .msp-left-panel-controls-button-data-dirty{position:absolute;width:6px;height:6px;background:#d67118;border-radius:3px;right:6px;bottom:6px}.msp-plugin .msp-left-panel-controls .msp-scrollable-container{left:33px}.msp-plugin .msp-mapped-parameter-group{position:relative}.msp-plugin .msp-mapped-parameter-group>.msp-control-row:first-child>div:nth-child(2){right:33px}.msp-plugin .msp-mapped-parameter-group>button:first-child{right:33px}.msp-plugin .msp-mapped-parameter-group>.msp-btn-icon{position:absolute;right:0;width:32px;top:0;padding:0}.msp-plugin .msp-shape-filled{fill:#ccd4e0;stroke:#ccd4e0}.msp-plugin .msp-shape-empty{fill:none;stroke:#ccd4e0}.msp-plugin .msp-no-overflow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msp-plugin .msp-25-lower-contrast-text{color:#7d91b0}.msp-plugin .msp-expandable-group-color-stripe{position:absolute;left:0;top:30px;width:120px;height:2px}.msp-plugin .msp-section-header{height:32px;line-height:32px;margin-top:10px;margin-bottom:10px;text-align:right;padding:0 10px;font-weight:bold;background:#111318;overflow:hidden;cursor:default}.msp-plugin .msp-section-header>.msp-icon{display:block;float:left}.msp-plugin .msp-section-header>small{font-weight:normal}.msp-plugin .msp-current-header{height:32px;line-height:32px;margin-bottom:10px;text-align:center;font-weight:bold;background:#111318}.msp-plugin .msp-flex-row,.msp-plugin .msp-state-image-row{margin-top:1px;background:#111318;display:flex;flex-direction:row;width:inherit;height:32px}.msp-plugin .msp-flex-row>.msp-flex-item,.msp-plugin .msp-state-image-row>.msp-flex-item{margin:0;flex:1 1 auto;margin-right:1px;overflow:hidden}.msp-plugin .msp-flex-row>.msp-flex-item:last-child,.msp-plugin .msp-state-image-row>.msp-flex-item:last-child{margin-right:0}.msp-plugin .msp-flex-row>select,.msp-plugin .msp-state-image-row>select,.msp-plugin .msp-flex-row>button,.msp-plugin .msp-state-image-row>button{margin:0;flex:1 1 auto;margin-right:1px;height:32px;overflow:hidden}.msp-plugin .msp-flex-row .msp-btn-icon,.msp-plugin .msp-state-image-row .msp-btn-icon,.msp-plugin .msp-flex-row .msp-btn-icon-small,.msp-plugin .msp-state-image-row .msp-btn-icon-small{flex:0 0 32px;max-width:32px}.msp-plugin .msp-flex-row>select,.msp-plugin .msp-state-image-row>select{background:none}.msp-plugin .msp-flex-row>select>option[value=_],.msp-plugin .msp-state-image-row>select>option[value=_]{display:none}.msp-plugin .msp-flex-row>select:last-child,.msp-plugin .msp-state-image-row>select:last-child,.msp-plugin .msp-flex-row>button:last-child,.msp-plugin .msp-state-image-row>button:last-child{margin-right:0}.msp-plugin .msp-flex-row>button.msp-control-button-label,.msp-plugin .msp-state-image-row>button.msp-control-button-label{background:#111318}.msp-plugin .msp-state-list{list-style:none}.msp-plugin .msp-state-list>li{position:relative;overflow:hidden}.msp-plugin .msp-state-list>li>button:first-child{text-align:left;border-left:10px solid #2a2f3c !important}.msp-plugin .msp-state-list>li>div{position:absolute;right:0;top:0}.msp-plugin .msp-state-image-row{height:96px;margin-top:0px}.msp-plugin .msp-state-image-row>button{height:96px;padding:0px}.msp-plugin .msp-state-image-row>button>img{min-height:96px;width:inherit;transform:translateY(-50%);top:50%;position:relative}.msp-plugin .msp-tree-row{position:relative;margin-top:0;margin-bottom:1px;background:rgba(0,0,0,0)}.msp-plugin .msp-tree-row-current .msp-btn-tree-label>span{font-weight:bold}.msp-plugin .msp-tree-row-current .msp-btn-tree-label{border-radius:0 !important}.msp-plugin .msp-tree-row .msp-btn-tree-label{text-align:left;border-radius:0 0 0 8px;border-left-width:4px;border-left-style:solid}.msp-plugin .msp-tree-row .msp-btn-tree-label>small{color:#8d9fb9}.msp-plugin .msp-tree-updates-wrapper .msp-control-group-header:last-child{margin-bottom:1px}.msp-plugin .msp-viewport-top-left-controls{position:absolute;left:10px;top:10px}.msp-plugin .msp-viewport-top-left-controls .msp-traj-controls{line-height:32px;float:left;margin-right:10px;background-color:#0c0d11}.msp-plugin .msp-viewport-top-left-controls .msp-traj-controls>span{color:#ccd4e0;margin-left:10px;margin-right:10px;font-size:85%;display:inline-block}.msp-plugin .msp-viewport-top-left-controls .msp-state-snapshot-viewport-controls{line-height:32px;float:left;margin-right:10px}.msp-plugin .msp-viewport-top-left-controls .msp-state-snapshot-viewport-controls>button{background-color:#0c0d11}.msp-plugin .msp-viewport-top-left-controls .msp-state-snapshot-viewport-controls>select{display:inline-block;width:200px;margin-right:10px}.msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls{line-height:32px;float:left;margin-right:10px;position:relative}.msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls>div:first-child{position:relative;display:inline-block}.msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls>div:first-child>button{position:relative}.msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls .msp-animation-viewport-controls-select{width:290px;position:absolute;left:0;margin-top:10px;background:#1f222b}.msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls .msp-animation-viewport-controls-select .msp-control-row:first-child{margin-top:0}.msp-plugin .msp-selection-viewport-controls{position:relative;margin:10px auto 0 auto;width:430px}.msp-plugin .msp-selection-viewport-controls-actions{position:absolute;width:100%;top:32px;background:#1f222b}.msp-plugin .msp-selection-viewport-controls>.msp-flex-row .msp-btn,.msp-plugin .msp-selection-viewport-controls>.msp-state-image-row .msp-btn,.msp-plugin .msp-selection-viewport-controls>.msp-flex-row .msp-control-row button,.msp-plugin .msp-control-row .msp-selection-viewport-controls>.msp-flex-row button,.msp-plugin .msp-selection-viewport-controls>.msp-state-image-row .msp-control-row button,.msp-plugin .msp-control-row .msp-selection-viewport-controls>.msp-state-image-row button{padding:0 5px}.msp-plugin .msp-selection-viewport-controls select.msp-form-control,.msp-plugin .msp-selection-viewport-controls select.msp-btn,.msp-plugin .msp-selection-viewport-controls .msp-control-row select,.msp-plugin .msp-control-row .msp-selection-viewport-controls select{padding:0 5px;text-align:center;background:#0c0d11;flex:0 0 80px;text-overflow:ellipsis}.msp-plugin .msp-param-object-list-item{margin-top:1px;position:relative}.msp-plugin .msp-param-object-list-item>button{text-align:left}.msp-plugin .msp-param-object-list-item>button>span{font-weight:bold}.msp-plugin .msp-param-object-list-item>div{position:absolute;right:0;top:0}.msp-plugin .msp-state-actions .msp-transform-wrapper:last-child{margin-bottom:10px}.msp-plugin .msp-button-row{display:flex;flex-direction:row;height:32px;width:inherit}.msp-plugin .msp-button-row>button{margin:0;flex:1 1 auto;margin-right:1px;height:32px;text-align-last:center;background:none;padding:0 10px;overflow:hidden}.msp-plugin .msp-action-menu-options-no-header,.msp-plugin .msp-action-menu-options .msp-control-group-children{max-height:300px;overflow:hidden;overflow-y:auto}.msp-plugin .msp-action-menu-options .msp-control-row,.msp-plugin .msp-action-menu-options button,.msp-plugin .msp-action-menu-options .msp-icon,.msp-plugin .msp-action-menu-options .msp-flex-row,.msp-plugin .msp-action-menu-options .msp-state-image-row{height:24px;line-height:24px}.msp-plugin .msp-action-menu-options button{text-align:left}.msp-plugin .msp-action-menu-options .msp-action-menu-button{margin-top:1px;display:flex}.msp-plugin .msp-action-menu-options .msp-action-menu-button .msp-icon{margin-right:6px}.msp-plugin .msp-representation-entry{position:relative}.msp-plugin .msp-representation-entry>.msp-control-group-header>.msp-btn,.msp-plugin .msp-control-row .msp-representation-entry>.msp-control-group-header>button{font-weight:bold}.msp-plugin .msp-representation-entry>.msp-control-group-header>.msp-icon,.msp-plugin .msp-representation-entry>.msp-control-group-header>.msp-btn-link{line-height:24px;height:24px}.msp-plugin .msp-control-group-presets-wrapper{position:absolute;right:0;top:0}.msp-plugin .msp-control-group-presets-wrapper .msp-control-group-header{background:rgba(0,0,0,0)}.msp-plugin .msp-control-group-presets-wrapper button{background:rgba(0,0,0,0) !important}.msp-plugin .msp-parameter-matrix input{flex:1 1 auto;min-width:0}.msp-plugin .msp-btn-apply-simple{text-align:left}.msp-plugin .msp-btn-apply-simple .msp-icon{margin-right:10px}.msp-plugin .msp-type-class-Root{border-left-color:#111318}.msp-plugin .msp-type-class-Group{border-left-color:#d67118}.msp-plugin .msp-type-class-Data{border-left-color:#6d8082}.msp-plugin .msp-type-class-Object{border-left-color:#25a25a}.msp-plugin .msp-type-class-Representation3D{border-left-color:#258cd1}.msp-plugin .msp-type-class-Behavior{border-left-color:#804399}.msp-plugin .msp-accent-color-cyan{color:#6d8082}.msp-plugin .msp-accent-bg-cyan{background:#6d8082}.msp-plugin .msp-transform-header-brand-cyan{border-bottom:1px solid #6d8082}.msp-plugin .msp-transform-header-brand-cyan:active,.msp-plugin .msp-transform-header-brand-cyan:focus{border-bottom:1px solid #6d8082}.msp-plugin .msp-accent-color-red{color:#bf2718}.msp-plugin .msp-accent-bg-red{background:#bf2718}.msp-plugin .msp-transform-header-brand-red{border-bottom:1px solid #bf2718}.msp-plugin .msp-transform-header-brand-red:active,.msp-plugin .msp-transform-header-brand-red:focus{border-bottom:1px solid #bf2718}.msp-plugin .msp-accent-color-gray{color:#22303d}.msp-plugin .msp-accent-bg-gray{background:#22303d}.msp-plugin .msp-transform-header-brand-gray{border-bottom:1px solid #22303d}.msp-plugin .msp-transform-header-brand-gray:active,.msp-plugin .msp-transform-header-brand-gray:focus{border-bottom:1px solid #22303d}.msp-plugin .msp-accent-color-green{color:#25a25a}.msp-plugin .msp-accent-bg-green{background:#25a25a}.msp-plugin .msp-transform-header-brand-green{border-bottom:1px solid #25a25a}.msp-plugin .msp-transform-header-brand-green:active,.msp-plugin .msp-transform-header-brand-green:focus{border-bottom:1px solid #25a25a}.msp-plugin .msp-accent-color-purple{color:#804399}.msp-plugin .msp-accent-bg-purple{background:#804399}.msp-plugin .msp-transform-header-brand-purple{border-bottom:1px solid #804399}.msp-plugin .msp-transform-header-brand-purple:active,.msp-plugin .msp-transform-header-brand-purple:focus{border-bottom:1px solid #804399}.msp-plugin .msp-accent-color-blue{color:#258cd1}.msp-plugin .msp-accent-bg-blue{background:#258cd1}.msp-plugin .msp-transform-header-brand-blue{border-bottom:1px solid #258cd1}.msp-plugin .msp-transform-header-brand-blue:active,.msp-plugin .msp-transform-header-brand-blue:focus{border-bottom:1px solid #258cd1}.msp-plugin .msp-accent-color-orange{color:#d67118}.msp-plugin .msp-accent-bg-orange{background:#d67118}.msp-plugin .msp-transform-header-brand-orange{border-bottom:1px solid #d67118}.msp-plugin .msp-transform-header-brand-orange:active,.msp-plugin .msp-transform-header-brand-orange:focus{border-bottom:1px solid #d67118}.msp-plugin .msp-volume-channel-inline-controls>:first-child{position:absolute;left:0;top:0;height:32px;right:32px}.msp-plugin .msp-volume-channel-inline-controls .msp-slider>div:first-child{right:42px}.msp-plugin .msp-volume-channel-inline-controls .msp-slider>div:last-child{width:30px}.msp-plugin .msp-volume-channel-inline-controls>button{position:absolute;right:0;width:32px;top:0;padding:0}.msp-plugin .msp-volume-channel-inline-controls>button .msp-material-icon{margin-right:0}.msp-plugin .msp-list-unstyled{padding-left:0;list-style:none}.msp-plugin .msp-drag-drop-overlay{border:12px dashed #ccd4e0;background:rgba(0,0,0,.36);display:flex;align-items:center;justify-content:center;position:absolute;left:0;right:0;top:0;bottom:0;font-size:48px;font-weight:bold}.msp-plugin .msp-task-state{line-height:32px}.msp-plugin .msp-task-state>span{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default}.msp-plugin .msp-overlay-tasks{position:absolute;display:flex;top:0;left:0;bottom:0;right:0;height:100%;width:100%;z-index:1000;justify-content:center;align-items:center;background:rgba(0,0,0,.25)}.msp-plugin .msp-overlay-tasks .msp-task-state>div{height:32px;margin-top:1px;position:relative;width:100%;background:#111318}.msp-plugin .msp-overlay-tasks .msp-task-state>div>div{height:32px;line-height:32px;display:inline-block;padding:0 10px;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default;white-space:nowrap;background:#111318;position:absolute}.msp-plugin .msp-overlay-tasks .msp-task-state>div>button{display:inline-block;margin-top:-3px}.msp-plugin .msp-background-tasks{position:absolute;left:0;bottom:0;z-index:1000}.msp-plugin .msp-background-tasks .msp-task-state>div{height:32px;margin-top:1px;position:relative;width:100%;background:#111318}.msp-plugin .msp-background-tasks .msp-task-state>div>div{height:32px;line-height:32px;display:inline-block;padding:0 10px;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default;white-space:nowrap;background:#111318;position:absolute}.msp-plugin .msp-background-tasks .msp-task-state>div>button{display:inline-block;margin-top:-3px}.msp-plugin .msp-viewport{position:absolute;left:0;top:0;right:0;bottom:0;background:#111318}.msp-plugin .msp-viewport .msp-btn-link{background:rgba(0,0,0,.2)}.msp-plugin .msp-viewport-expanded{position:fixed;z-index:1000}.msp-plugin .msp-viewport-host3d{position:absolute;left:0;top:0;right:0;bottom:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-touch-callout:none;touch-action:manipulation}.msp-plugin .msp-viewport-host3d>canvas{background-color:#111318;background-image:linear-gradient(45deg, lightgrey 25%, transparent 25%, transparent 75%, lightgrey 75%, lightgrey),linear-gradient(45deg, lightgrey 25%, transparent 25%, transparent 75%, lightgrey 75%, lightgrey);background-size:60px 60px;background-position:0 0,30px 30px}.msp-plugin .msp-viewport-controls{position:absolute;right:10px;top:10px;width:32px}.msp-plugin .msp-viewport-controls-buttons{text-align:right;position:relative}.msp-plugin .msp-viewport-controls-buttons>div{position:relative;margin-bottom:4px}.msp-plugin .msp-viewport-controls-buttons button{padding:0;text-align:center;width:32px;position:relative}.msp-plugin .msp-viewport-controls-buttons .msp-btn-link-toggle-off{color:#637ca0}.msp-plugin .msp-viewport-controls-buttons .msp-btn-link:hover{color:#51a2fb}.msp-plugin .msp-semi-transparent-background{background:#111318;opacity:.5;position:absolute;top:0;left:0;width:100%;height:100%}.msp-plugin .msp-hover-box-wrapper{position:relative}.msp-plugin .msp-hover-box-wrapper .msp-hover-box-body{visibility:hidden;position:absolute;right:36px;top:0;width:100px;background-color:#111318}.msp-plugin .msp-hover-box-wrapper .msp-hover-box-spacer{visibility:hidden;position:absolute;right:32px;top:0;width:4px;height:32px}.msp-plugin .msp-hover-box-wrapper:hover .msp-hover-box-body,.msp-plugin .msp-hover-box-wrapper:hover .msp-hover-box-spacer{visibility:visible}.msp-plugin .msp-viewport-controls-panel{width:290px;top:0;right:36px;position:absolute;background:#1f222b}.msp-plugin .msp-viewport-controls-panel .msp-control-group-wrapper:first-child{padding-top:0}.msp-plugin .msp-viewport-controls-panel .msp-viewport-controls-panel-controls{overflow-y:auto;max-height:400px}.msp-plugin .msp-highlight-toast-wrapper{position:absolute;right:10px;bottom:10px;max-width:95%;z-index:10000}.msp-plugin .msp-highlight-info{color:#51a2fb;padding:3px 10px;background:#111318;opacity:90%;max-width:400px;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default}.msp-plugin .msp-highlight-markdown-row{padding-left:10px}.msp-plugin .msp-highlight-simple-row{text-align:right}.msp-plugin .msp-highlight-info-hr{margin-inline:0px;margin-block:3px;border:none;height:1px;background-color:#51a2fb}.msp-plugin .msp-highlight-info-additional{font-size:85%;display:inline-block;color:#056ee1}.msp-plugin .msp-snapshot-description-wrapper{background:rgba(17,19,24,.5);position:absolute;left:0;top:42px;padding:6.6px 10px;max-height:224px;overflow:hidden;overflow-y:auto;max-width:400px}.msp-plugin .msp-snapshot-description-wrapper a{text-decoration:underline;cursor:pointer;color:#ccd4e0}.msp-plugin .msp-snapshot-description-wrapper ul,.msp-plugin .msp-snapshot-description-wrapper ol{padding-left:14px}.msp-plugin .msp-log-wrap{position:absolute;right:0;top:0;left:0;bottom:0;overflow:hidden}.msp-plugin .msp-log{position:absolute;right:-20px;top:0;left:0;bottom:0;overflow-y:scroll;overflow-x:hidden;font-size:90%;background:#1f222b}.msp-plugin .msp-log{font-size:90%}.msp-plugin .msp-log ul{padding:0;margin:0}.msp-plugin .msp-log{color:#bcc7d6}.msp-plugin .msp-log li{clear:both;margin:0;background:#111318;position:relative}.msp-plugin .msp-log li:not(:last-child){border-bottom:1px solid #313645}.msp-plugin .msp-log .msp-log-entry{margin-left:110px;background:#14171c;padding:3px 25px 3px 10px}.msp-plugin .msp-log .msp-log-timestamp{padding:3px 10px 3px 10px;float:left;text-align:right;width:110px;color:#8d9fb9;font-size:100%}.msp-plugin .msp-log .msp-log-timestamp small{font-size:100%}.msp-plugin .msp-log .label{margin-top:-3px;font-size:7pt}.msp-plugin .msp-log-entry-badge{position:absolute;left:0;top:0;bottom:0;width:6px}.msp-plugin .msp-log-entry-message{background:#0cca5d}.msp-plugin .msp-log-entry-info{background:#5e3673}.msp-plugin .msp-log-entry-error{background:#fd354b}.msp-plugin .msp-log-entry-warning{background:#fcc937}.msp-plugin .msp-sequence{position:absolute;right:0;top:0;left:0;bottom:0;background:#111318}.msp-plugin .msp-sequence-select{position:relative;height:24px;width:100%;margin-bottom:1px;background:#1f222b;text-align:left}.msp-plugin .msp-sequence-select>span{display:inline-block;line-height:24px;padding:0 10px;font-size:85%;font-weight:bold;cursor:default}.msp-plugin .msp-sequence-select>select{display:inline-block;max-width:120px;width:auto;text-overflow:ellipsis;font-size:85%;height:24px;line-height:24px;background-size:6px 8px;background-color:#1f222b}.msp-plugin .msp-sequence-wrapper{word-break:break-word;padding:10px 10px 3px 10px;user-select:none}.msp-plugin .msp-sequence-wrapper-non-empty{font-size:85%;line-height:180%;font-family:"Courier New",monospace;background:#0c0d11;width:100%;overflow-y:auto;overflow-x:hidden;position:absolute;top:25px;left:0;bottom:0;right:0}.msp-plugin .msp-sequence-chain-label{margin-left:10px;margin-top:10px;user-select:none;color:#51a2fb;font-size:90%;line-height:90%;padding-left:.2em}.msp-plugin .msp-sequence-wrapper span{cursor:pointer}.msp-plugin .msp-sequence-wrapper .msp-sequence-residue-long{margin:0em .2em 0em .2em}.msp-plugin .msp-sequence-wrapper .msp-sequence-residue-long-begin{margin:0em .2em 0em 0em}.msp-plugin .msp-sequence-wrapper .msp-sequence-label{color:#51a2fb;font-size:90%;line-height:90%;padding-bottom:1em;padding-left:.2em}.msp-plugin .msp-sequence-wrapper .msp-sequence-number{color:#51a2fb;word-break:keep-all;cursor:default;position:relative;top:-1.1em;left:3.1em;padding:0px;margin-left:-3em;font-size:80%}.msp-plugin .msp-sequence-wrapper .msp-sequence-number-long{left:3.3em}.msp-plugin .msp-sequence-wrapper .msp-sequence-number-long-negative{left:2.7em}.msp-plugin .msp-sequence-wrapper .msp-sequence-number-negative{left:2.5em}.msp-plugin .msp-sequence-wrapper .msp-sequence-present{color:#ccd4e0}.msp-plugin .msp-sequence-wrapper .msp-sequence-missing{color:#637ca0}.msp-plugin .msp-transformer .msp-entity-badge{position:absolute;top:0;right:0;height:32px;line-height:32px;width:32px}.msp-plugin .msp-layout-right,.msp-plugin .msp-layout-left{background:#1f222b}.msp-plugin .msp-transformer-wrapper{position:relative}.msp-plugin .msp-transformer-wrapper .msp-entity-badge{left:0;top:0}.msp-plugin .msp-transformer-wrapper:first-child .msp-panel-description-content{top:33px}.msp-plugin .msp-transformer-wrapper:not(:first-child) .msp-panel-description-content{bottom:33px}.msp-plugin .msp-transform-wrapper{margin-bottom:10px}.msp-plugin .msp-transform-wrapper-collapsed{margin-bottom:1px}.msp-plugin .msp-transform-update-wrapper{margin-bottom:1px}.msp-plugin .msp-transform-update-wrapper-collapsed{margin-bottom:1px}.msp-plugin .msp-transform-update-wrapper>.msp-transform-header>button,.msp-plugin .msp-transform-update-wrapper-collapsed>.msp-transform-header>button{text-align:left;padding-left:32px;line-height:24px;background:#16191f}.msp-plugin .msp-transform-wrapper>.msp-transform-header>button{text-align:left;background:#111318;font-weight:bold;padding-right:5px}.msp-plugin .msp-transform-header{position:relative}.msp-plugin .msp-transform-header>button>small{font-weight:normal;float:right}.msp-plugin .msp-transform-header>button>span:first-child{margin-right:10px}.msp-plugin .msp-transform-header>button:hover{color:#9cacc3}.msp-plugin .msp-transform-header-brand{margin-bottom:-1px}.msp-plugin .msp-transform-header-brand svg{fill:#ccd4e0;stroke:#ccd4e0}.msp-plugin .msp-transform-default-params{background:#111318;position:absolute;left:0;top:0;width:32px;padding:0}.msp-plugin .msp-transform-default-params:hover{background:#000}.msp-plugin .msp-transform-apply-wrap{position:relative;margin-top:1px;width:100%;height:32px}.msp-plugin .msp-transform-refresh{width:87px;margin-left:33px;background:#111318;text-align:right}.msp-plugin .msp-transform-apply{display:block;position:absolute;left:120px;right:0;top:0}.msp-plugin .msp-transform-apply-wider{margin-left:33px}.msp-plugin .msp-data-beh{margin:10px 0 !important}.msp-plugin .msp-toast-container{position:relative;z-index:1001}.msp-plugin .msp-toast-container .msp-toast-entry{color:#ccd4e0;background:#1f222b;position:relative;float:right;min-height:32px;margin-top:10px;border:1px solid #313645;display:table}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-title{height:100%;line-height:32px;padding:0 10px;background:#111318;font-weight:bold;display:table-cell;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;font-weight:light;cursor:pointer}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message{padding:3px 42px 3px 10px;display:table-cell}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a{text-decoration:none;color:#68befd;font-weight:bold}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:hover{text-decoration:underline;color:#0393fc}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:active,.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:focus{color:#68befd;outline-offset:0;outline:none}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-hide{position:absolute;width:42px;right:0;top:0;bottom:0}.msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-hide .msp-btn-icon{background:rgba(0,0,0,0);position:absolute;top:1px;right:0;left:0;bottom:0;width:100%;text-align:right;padding-right:5px}.msp-plugin .msp-help-row{position:relative;height:32px;background:#111318;margin-top:1px;display:table;width:100%}.msp-plugin .msp-help-row>span{width:120px;text-align:right;padding:3px 10px;color:#9cacc3;display:table-cell;font-weight:bold;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-o-user-select:none;user-select:none;cursor:default}.msp-plugin .msp-help-row>div{background:#0c0d11;position:relative;padding:3px 10px;display:table-cell}.msp-plugin .msp-canvas{width:100%;height:100%;background-color:#f3f2ee}.msp-plugin .msp-canvas text{-webkit-touch-callout:none;-webkit-user-select:none;-khtml-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.msp-plugin .msp-canvas circle{stroke:#000;stroke-width:10;stroke-opacity:.3}.msp-plugin .msp-canvas circle:hover{fill:#ae5d04;stroke:#000;stroke-width:10px}.msp-plugin .msp-canvas .info{fill:#fff;stroke:#000;stroke-width:3}.msp-plugin .msp-canvas .show{visibility:visible}.msp-plugin .msp-canvas .hide{visibility:hidden}.msp-plugin .msp-canvas .delete-button rect{fill:#ed4337;stroke:#000}.msp-plugin .msp-canvas .delete-button text{stroke:#fff;fill:#fff}.msp-plugin .msp-canvas .delete-button:hover{stroke:#000;stroke-width:3;fill:#ff6961}.msp-plugin .msp-canvas .infoCircle:hover{fill:#4c66b2}.msp-plugin .msp-canvas:focus{outline:none}.msp-plugin .msp-logo{display:block;position:absolute;bottom:10px;right:10px;height:32px;width:100px;background-repeat:no-repeat;background-position:bottom right;background-size:auto;background-image:url(data:image/png;base64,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)}.msp-plugin .msp-plugin-content{color:#ccd4e0}.msp-plugin .msp-plugin-init-error{white-space:pre;margin:10px}.msp-plugin{background:#111318}.msp-plugin ::-webkit-scrollbar-thumb{background-color:rgba(128,128,128,.5019607843);border-radius:10px;border:solid 1px rgba(0,0,0,0);background-clip:content-box}.msp-plugin .msp-plugin-init-error{color:gray}.msp-plugin .msp-layout-static{container-type:size}.msp-plugin .msp-viewport-controls-panel .msp-viewport-controls-panel-controls{max-height:calc(100cqh - 41px - 24px - 10px)}.msp-plugin .msp-simple-help-section{overflow:hidden;text-wrap:nowrap;text-overflow:ellipsis}.msp-plugin .msp-control-group-header button{overflow:hidden;text-wrap:nowrap;text-overflow:ellipsis}.msp-plugin .pdbemolstar-custom-control-viewport-top-left{float:left}.msp-plugin .pdbemolstar-custom-control-viewport-top-left:not(:empty){margin-right:10px}.msp-plugin .pdbemolstar-viewport-top-center-controls{width:100%;display:flex;flex-direction:column;align-items:center;padding-inline:74px;pointer-events:none}.msp-plugin .pdbemolstar-viewport-top-center-controls>*{margin-top:10px;pointer-events:auto;max-width:100%}.msp-plugin .pdbemolstar-overlay{z-index:1000;position:absolute;inset:0px;display:flex;justify-content:center;align-items:center;pointer-events:none}.msp-plugin .pdbemolstar-overlay .pdbemolstar-overlay-box{width:25%;height:25%}.msp-plugin .pdbemolstar-overlay svg.pdbe-animated-logo{background-color:rgba(0,0,0,0);width:100%;height:100%;opacity:80%}.msp-plugin .pdbemolstar-overlay svg.pdbe-animated-logo .path-fg{stroke-dasharray:1812 250;stroke-dashoffset:-250;animation:dash linear normal infinite;animation-duration:5s;animation-delay:1s}@keyframes dash{0%{stroke-dashoffset:1812}80%{stroke-dashoffset:-250}100%{stroke-dashoffset:-250}}.msp-plugin .pdbemolstar-state-gallery-controls{overflow-x:hidden;word-wrap:break-word}.msp-plugin .pdbemolstar-state-gallery-controls:focus-visible{outline:none}.msp-plugin .pdbemolstar-state-gallery-controls .pdbemolstar-state-gallery-state-button{height:24px;line-height:24px;text-align:left;overflow:hidden;text-overflow:ellipsis}.msp-plugin .pdbemolstar-state-gallery-controls .pdbemolstar-state-gallery-legend{margin-block:8px}.msp-plugin .pdbemolstar-state-gallery-controls .pdbemolstar-state-gallery-legend .image_legend_li{margin-left:16px}.msp-plugin .pdbemolstar-state-gallery-controls .pdbemolstar-state-gallery-legend .highlight{font-weight:bold}.msp-plugin .pdbemolstar-state-gallery-title-box{width:500px;max-width:100%;background-color:#0c0d11;display:flex;flex-direction:row;justify-content:space-between;align-items:stretch}.msp-plugin .pdbemolstar-state-gallery-title-box .msp-btn-icon{background-color:rgba(0,0,0,0);height:100%}.msp-plugin .pdbemolstar-state-gallery-title-box .pdbemolstar-state-gallery-title{padding:5px;display:flex;flex-direction:row;text-align:center;font-weight:bold}.msp-plugin .pdbemolstar-state-gallery-title-box .pdbemolstar-state-gallery-title .pdbemolstar-state-gallery-title-icon{width:1.2em}.msp-plugin .pdbemolstar-state-gallery-title-box .pdbemolstar-state-gallery-title .pdbemolstar-state-gallery-title-text{margin-right:1.2em;padding-inline:4px}
+
+</style>
+<style>
+/* Layout concept: three-pane lab bench  -  load/facts rail, 3D stage, conversational
+   command console  -  each scrolling independently in one fixed viewport on desktop,
+   stacking into a single scrollable column on phone. */
+:root{
+  /* always-on "holo-lab" dark theme -- deliberately not gated behind prefers-color-scheme,
+     so the dramatic neon look is what every visitor actually sees, not just dark-OS users. */
+  --bg:#050710; --surface:#0a0f1e; --surface-2:#111a30; --border:#223052;
+  --surface-glass:rgba(8,12,24,.68);
+  --fg:#eaf0fb; --fg-muted:#7f8db3;
+  --accent:#19ebff; --accent-fg:#001418; --accent-soft:#19ebff1f;
+  --accent-2:#ff2bd6; --accent-2-soft:#ff2bd622;
+  --danger:#ff4d6d;
+  --font-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --font-body:'Inter',ui-sans-serif,system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+@property --angle{ syntax:'<angle>'; inherits:false; initial-value:0deg; }
+@keyframes spin-angle{ to{ --angle:360deg; } }
+@keyframes fade-in-up{ from{ opacity:0; transform:translateY(5px); } to{ opacity:1; transform:translateY(0); } }
+@keyframes glow-pulse{ 0%,100%{ box-shadow:0 0 0 1px var(--accent-soft), 0 0 22px -6px var(--accent); } 50%{ box-shadow:0 0 0 1px var(--accent-2-soft), 0 0 28px -4px var(--accent-2); } }
+@keyframes drift-bg{ 0%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(-2%,3%) scale(1.06); } 100%{ transform:translate(3%,-2%) scale(1); } }
+@keyframes spin-cw{ to{ transform:rotate(360deg); } }
+@keyframes spin-ccw{ to{ transform:rotate(-360deg); } }
+@keyframes btn-sweep{ from{ transform:translateX(-120%) skewX(-15deg); } to{ transform:translateX(220%) skewX(-15deg); } }
+@keyframes twinkle{ 0%,100%{ opacity:.25; } 50%{ opacity:.9; } }
+@keyframes drift-stars{ from{ transform:translate3d(0,0,0); } to{ transform:translate3d(-120px,-80px,0); } }
+@keyframes scanline-roll{ from{ background-position:0 0; } to{ background-position:0 48px; } }
+@keyframes gradient-shift{ 0%,100%{ background-position:0% 50%; } 50%{ background-position:100% 50%; } }
+@keyframes boot-blink{ 0%,100%{ opacity:1; } 50%{ opacity:0; } }
+@keyframes boot-fade{ to{ opacity:0; visibility:hidden; } }
+@keyframes boot-bar{ from{ width:0%; } to{ width:100%; } }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-body);
+  font-size:14px; line-height:1.45;
+}
+::selection{background:var(--accent-soft)}
+button{font-family:inherit}
+.app{
+  height:100%; min-height:100%; display:flex; flex-direction:column;
+  opacity:1; transform:scale(1); transition:opacity .55s ease .1s, transform .55s cubic-bezier(.16,1,.3,1) .1s;
+}
+.app.app-pending{ opacity:0; transform:scale(.97); pointer-events:none; }
+@media (min-width:860px){ .app{ height:100dvh; } }
+@media (prefers-reduced-motion:reduce){ .app{ transition:none; } }
+
+/* ---------- topbar ---------- */
+.topbar{
+  flex:none; display:flex; align-items:center; gap:14px; position:relative; z-index:2;
+  padding-block:10px; padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:max(10px, env(safe-area-inset-top,0px));
+  border-bottom:1px solid var(--border); background:var(--surface-glass);
+  backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
+}
+.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-display); font-weight:700; font-size:17px; letter-spacing:.01em;}
+.brand-text{
+  background:linear-gradient(100deg, var(--fg) 10%, var(--accent) 40%, var(--accent-2) 65%, var(--fg) 90%);
+  background-size:220% auto;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:gradient-shift 6s ease-in-out infinite;
+}
+.brand-mark{
+  width:28px; height:28px; flex:none; display:block;
+  filter:drop-shadow(0 0 5px var(--accent-soft)) drop-shadow(0 0 2px var(--accent-2-soft));
+}
+.brand-mark .nucleus{ fill:var(--accent); }
+.brand-mark .orbit{ fill:none; stroke-width:1.1; }
+.brand-mark .orbit-a{ stroke:var(--accent); opacity:.8; transform-origin:14px 14px; animation:spin-cw 6s linear infinite; }
+.brand-mark .orbit-b{ stroke:var(--accent-2); opacity:.7; transform-origin:14px 14px; animation:spin-ccw 8.5s linear infinite; }
+.brand-mark .orbit-c{ stroke:var(--accent); opacity:.55; transform-origin:14px 14px; animation:spin-cw 11s linear infinite; }
+.brand-mark .electron{ r:1.5; }
+.brand-mark .orbit-a .electron{ fill:var(--accent); }
+.brand-mark .orbit-b .electron{ fill:var(--accent-2); }
+.brand-mark .orbit-c .electron{ fill:var(--accent); }
+.status-dot{
+  width:7px; height:7px; border-radius:50%; background:var(--accent); flex:none;
+  animation:status-pulse 2.2s ease-in-out infinite;
+}
+@keyframes status-pulse{
+  0%{ box-shadow:0 0 0 0 var(--accent-soft); } 70%{ box-shadow:0 0 0 6px transparent; } 100%{ box-shadow:0 0 0 0 transparent; }
+}
+.current-entry{
+  display:flex; align-items:baseline; gap:8px; font-family:var(--font-mono);
+  color:var(--fg-muted); font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+.current-entry b{color:var(--fg); font-size:13px; letter-spacing:.04em}
+.topbar-spacer{flex:1}
+.mobile-tabs{display:none; gap:6px}
+.mobile-tabs button{
+  border:1px solid var(--border); background:var(--surface-2); color:var(--fg-muted);
+  padding:6px 11px; border-radius:7px; font-size:12.5px; font-weight:500; cursor:pointer;
+}
+.mobile-tabs button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+
+/* ---------- layout grid ---------- */
+.layout{ flex:1; min-height:0; display:grid; grid-template-columns:272px 1fr 320px; }
+.layout[hidden]{ display:none; }
+@media (max-width:1180px){ .layout{ grid-template-columns:252px 1fr 290px; } }
+@media (max-width:859px){
+  .layout{ display:flex; flex-direction:column; flex:none; }
+  .app{ overflow-y:auto; }
+}
+
+.pane{ min-height:0; display:flex; flex-direction:column; }
+.pane-scroll{ flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:14px; }
+
+.rail{ border-right:1px solid var(--border); background:var(--surface); }
+.chatpane{ border-left:1px solid var(--border); background:var(--surface); }
+@media (max-width:859px){
+  .rail{ border-right:none; border-bottom:1px solid var(--border); }
+  .chatpane{ border-left:none; border-top:1px solid var(--border); }
+  .rail.tab-hidden, .chatpane.tab-hidden{ display:none; }
+  .rail .pane-scroll, .chatpane .pane-scroll{ max-height:none; }
+}
+
+.stage{
+  position:relative; min-width:0; background:#05070a;
+  box-shadow:inset 0 0 0 1px var(--accent-soft), inset 0 0 60px -20px var(--accent-2-soft);
+}
+.stage-viewer{ position:absolute; inset:0; }
+@media (max-width:859px){ .stage{ height:46vh; min-height:300px; flex:none; } }
+
+/* ---------- full-screen stage (desktop): the loaded structure fills the whole viewport, with the
+   facts panel and the ask bar floating on top instead of eating into it as fixed grid columns.
+   This block must come after the base .stage rule above so position:absolute isn't clobbered. ---------- */
+@media (min-width:860px){
+  .layout{ display:block; position:relative; }
+  .stage{ position:absolute; inset:0; }
+  .rail{
+    position:absolute; top:12px; left:12px; bottom:12px; width:280px; z-index:25;
+    border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background:var(--surface-glass); backdrop-filter:blur(16px) saturate(1.3); -webkit-backdrop-filter:blur(16px) saturate(1.3);
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.6), 0 0 0 1px var(--accent-soft);
+    transform:translateX(calc(-100% - 28px)); transition:transform .3s cubic-bezier(.16,1,.3,1);
+  }
+  .rail.rail-open{ transform:translateX(0); }
+  .chatpane{
+    position:absolute; left:50%; bottom:20px; transform:translateX(-50%);
+    width:min(560px, calc(100% - 32px)); max-height:min(60vh, 520px); z-index:25;
+    border:1px solid var(--border); border-radius:20px; overflow:hidden;
+    background:var(--surface-glass); backdrop-filter:blur(18px) saturate(1.3); -webkit-backdrop-filter:blur(18px) saturate(1.3);
+    box-shadow:0 16px 40px -18px rgba(0,0,0,.5), 0 0 0 1px var(--accent-soft);
+  }
+  .chatpane .chat-log{ max-height:min(42vh, 380px); }
+}
+@media (prefers-reduced-motion:reduce){ .rail{ transition:none; } }
+
+/* HUD scanner frame around the 3D stage */
+.hud-corner{ position:absolute; width:20px; height:20px; pointer-events:none; z-index:3; opacity:.85; }
+.hud-corner.tl{ top:12px; left:12px; border-top:2px solid var(--accent); border-left:2px solid var(--accent); border-radius:3px 0 0 0; }
+.hud-corner.tr{ top:12px; right:12px; border-top:2px solid var(--accent-2); border-right:2px solid var(--accent-2); border-radius:0 3px 0 0; }
+.hud-corner.bl{ bottom:12px; left:12px; border-bottom:2px solid var(--accent-2); border-left:2px solid var(--accent-2); border-radius:0 0 0 3px; }
+.hud-corner.br{ bottom:12px; right:12px; border-bottom:2px solid var(--accent); border-right:2px solid var(--accent); border-radius:0 0 3px 0; }
+.hud-scan{
+  position:absolute; left:14px; right:14px; height:1px; top:0; z-index:2; pointer-events:none;
+  background:linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  box-shadow:0 0 8px 1px var(--accent-soft); opacity:0;
+  animation:scan-sweep 6s linear infinite;
+}
+@keyframes scan-sweep{
+  0%{ top:12px; opacity:0; } 4%{ opacity:.7; } 48%{ opacity:.7; } 52%{ top:calc(100% - 12px); opacity:0; } 100%{ top:calc(100% - 12px); opacity:0; }
+}
+
+/* ---------- controls ---------- */
+.section-label{
+  font-family:var(--font-mono); font-weight:500; font-size:11px;
+  text-transform:uppercase; letter-spacing:.08em; color:var(--fg-muted); margin:0 0 8px;
+  display:flex; align-items:center; gap:6px;
+}
+.section-label::before{
+  content:"//"; color:var(--accent); font-weight:700; letter-spacing:0;
+}
+.field-row{ display:flex; gap:8px; }
+input[type="text"], textarea{
+  font-family:var(--font-body); font-size:13.5px; color:var(--fg); background:var(--surface-2);
+  border:1px solid var(--border); border-radius:9px; padding:9px 11px; width:100%;
+}
+input[type="text"]:focus, textarea:focus{
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft), 0 0 14px -4px var(--accent);
+}
+.btn{
+  position:relative; overflow:hidden;
+  border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
+  border-radius:9px; padding:9px 13px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
+  transition:border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+}
+.btn:hover{ border-color:var(--accent); transform:translateY(-1px); }
+.btn:active{ transform:translateY(1px); }
+.btn-primary{
+  background:linear-gradient(100deg, var(--accent), var(--accent-2)); color:var(--accent-fg); border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent-soft);
+}
+.btn-primary:hover{ filter:brightness(1.08); box-shadow:0 0 22px -4px var(--accent-2); transform:translateY(-1px); }
+.btn-primary::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(100deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%);
+  transform:translateX(-120%) skewX(-15deg); opacity:0;
+}
+.btn-primary:hover::after{ opacity:1; animation:btn-sweep .8s ease; }
+.btn-block{ width:100%; }
+.hint{ font-size:11.5px; color:var(--fg-muted); line-height:1.4; }
+
+/* compact stat tiles: short label/value pairs shown as a scannable grid instead of a long list */
+.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.stat-tile{
+  border:1px solid var(--border); border-radius:10px; padding:9px 10px; background:var(--surface-2);
+  border-top:2px solid var(--accent); display:flex; flex-direction:column; gap:3px; min-width:0;
+  transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  animation:fade-in-up .25s ease both;
+}
+.stat-tile:hover{ border-color:var(--accent); transform:translateY(-2px); box-shadow:0 6px 16px -8px var(--accent-soft); }
+.stat-tile .k{ font-size:10.5px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.06em; }
+.stat-tile .v{ font-family:var(--font-mono); font-size:13.5px; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.pill-row{ display:flex; flex-wrap:wrap; gap:7px; }
+.pill{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:500;
+  padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
+  animation:fade-in-up .25s ease both;
+}
+.pill .dot{ width:7px; height:7px; border-radius:50%; flex:none; background:var(--fg-muted); }
+.pill.risk-no .dot{ background:var(--accent); }
+.pill.risk-no{ color:var(--accent); border-color:var(--accent-soft); background:var(--accent-soft); }
+.pill.risk-low .dot{ background:#f59e0b; }
+.pill.risk-low{ color:#fbbf24; border-color:#f59e0b33; background:#f59e0b14; }
+.pill.risk-high .dot{ background:#e5484d; }
+.pill.risk-high{ color:#ff8a80; border-color:#e5484d33; background:#e5484d14; }
+
+.option-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width:1180px){ .option-grid{ grid-template-columns:1fr; } }
+.option-card{
+  border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface-2);
+  display:flex; flex-direction:column; gap:8px; min-width:0;
+}
+.option-card .option-title{ font-family:var(--font-display); font-weight:600; font-size:13px; }
+.option-card.featured{ border-color:var(--accent); animation:glow-pulse 3.2s ease-in-out infinite; }
+
+.chip-grid{ display:flex; flex-wrap:wrap; gap:7px; }
+.chip{
+  border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
+  border-radius:999px; padding:6.5px 12px; font-size:12.5px; font-weight:500; cursor:pointer;
+  display:flex; align-items:center; gap:6px; font-family:var(--font-mono);
+}
+.chip::before{ content:"["; color:var(--accent); opacity:0; max-width:0; overflow:hidden; transition:opacity .12s ease, max-width .12s ease; }
+.chip::after{ content:"]"; color:var(--accent); opacity:0; max-width:0; overflow:hidden; transition:opacity .12s ease, max-width .12s ease; }
+.chip:hover{ border-color:var(--accent); color:var(--accent); }
+.chip:hover::before, .chip:hover::after{ opacity:1; max-width:8px; }
+.chip svg{ width:13px; height:13px; flex:none; }
+
+.results-list{ display:flex; flex-direction:column; gap:6px; }
+.result-item{
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  border:1px solid var(--border); border-radius:8px; padding:7px 10px; cursor:pointer; background:var(--surface-2);
+  transition:border-color .15s ease, transform .1s ease; animation:fade-in-up .25s ease both;
+}
+.result-item:hover{ border-color:var(--accent); transform:translateX(2px); }
+.result-item b{ font-family:var(--font-mono); font-size:12.5px; }
+.result-item span{ color:var(--fg-muted); font-size:11.5px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+
+.fact{ display:flex; flex-direction:column; gap:2px; padding-block:7px; border-bottom:1px solid var(--border); }
+.fact:last-child{ border-bottom:none; }
+.fact .k{ font-size:11px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.07em; }
+.fact .v{ font-size:13px; color:var(--fg); }
+.fact .v.mono{ font-family:var(--font-mono); }
+.fact .v a{ color:var(--accent); text-decoration:none; }
+.fact .v a:hover{ text-decoration:underline; }
+
+.tag-list{ display:flex; flex-wrap:wrap; gap:6px; }
+.tag{
+  font-family:var(--font-mono); font-size:11.5px; background:var(--surface-2); border:1px solid var(--border);
+  border-radius:6px; padding:3px 7px; cursor:pointer; color:var(--fg);
+}
+.tag:hover{ border-color:var(--accent); color:var(--accent); }
+.tag.primary{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+
+.empty-card{
+  border:1px dashed var(--border); border-radius:10px; padding:16px; text-align:center; color:var(--fg-muted); font-size:12.5px;
+}
+
+/* ---------- chat (minimal, Claude-style: a slim composer by default, with only the latest
+   answer shown above it; the full back-and-forth stays one click away via the history toggle) ---------- */
+.chat-latest{
+  padding:14px 16px 4px; display:flex; flex-direction:column; gap:7px;
+  max-height:220px; overflow-y:auto;
+}
+.chat-latest[hidden]{ display:none; }
+.latest-q{
+  align-self:flex-end; max-width:88%; font-size:12px; line-height:1.45; color:var(--fg-muted);
+  background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:5px 10px;
+}
+.latest-a{
+  font-size:13.5px; line-height:1.55; color:var(--fg); white-space:pre-wrap;
+  animation:latest-pop .35s cubic-bezier(.16,1,.3,1) both;
+}
+.latest-a .ex{ display:inline-block; margin-top:6px; }
+@keyframes latest-pop{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+
+.chat-log{ flex:1; min-height:0; overflow-y:auto; padding:14px; display:none; flex-direction:column; gap:10px; }
+.chatpane.history-open .chat-log{ display:flex; }
+.chatpane.history-open .chat-latest{ display:none; }
+.msg{ max-width:94%; display:flex; flex-direction:column; gap:4px; animation:fade-in-up .25s ease both; }
+.msg.user{ align-self:flex-end; align-items:flex-end; }
+.msg.assistant{ align-self:flex-start; align-items:flex-start; }
+.bubble{
+  border-radius:12px; padding:9px 12px; font-size:13.3px; white-space:pre-wrap; line-height:1.5;
+}
+.msg.user .bubble{ background:linear-gradient(115deg, var(--accent), var(--accent-2)); color:var(--accent-fg); border-bottom-right-radius:3px; }
+.msg.assistant .bubble{ background:var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:3px; }
+.msg .meta{ font-size:10.5px; color:var(--fg-muted); padding-inline:2px; }
+.bubble .ex{ display:inline-block; margin-top:6px; }
+
+.chat-form{
+  flex:none; padding:11px 14px; background:var(--surface-glass);
+  backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
+  padding-bottom:max(11px, env(safe-area-inset-bottom,0px));
+  display:flex; gap:8px; align-items:flex-end;
+}
+.chat-form textarea{ resize:none; height:40px; max-height:120px; }
+.history-btn{
+  flex:none; width:38px; height:40px; border-radius:10px; border:1px solid var(--border);
+  background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
+}
+.history-btn:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
+.history-btn svg{ width:16px; height:16px; }
+.chatpane.history-open .history-btn{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+.send-btn{
+  flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--accent);
+  background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:var(--accent-fg);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  transition:transform .12s ease, box-shadow .15s ease;
+}
+.send-btn:hover{ transform:translateY(-1px) scale(1.04); box-shadow:0 0 16px -4px var(--accent-2); }
+.send-btn svg{ width:17px; height:17px; }
+.send-btn:disabled{ opacity:.5; cursor:default; }
+
+.loading-dot{ display:inline-flex; gap:3px; align-items:center; }
+.loading-dot span{ width:5px; height:5px; border-radius:50%; background:var(--fg-muted); animation:blink 1.1s infinite ease-in-out; }
+.loading-dot span:nth-child(2){ animation-delay:.18s; }
+.loading-dot span:nth-child(3){ animation-delay:.36s; }
+@keyframes blink{ 0%,80%,100%{ opacity:.25 } 40%{ opacity:1 } }
+
+@media (prefers-reduced-motion:reduce){ *{ animation-duration:.001ms !important; transition:none !important; } }
+
+/* viewer empty-state overlay */
+.viewer-hint{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:#8fa0b3; font-size:13px; pointer-events:none; text-align:center; padding:20px;
+}
+.viewer-hint[hidden]{ display:none; }
+
+@media (max-width:859px){
+  .mobile-tabs{ display:flex; }
+}
+
+/* ---------- molecule designer ---------- */
+.view-toggle{ flex:none; }
+@media (max-width:640px){ .view-toggle{ padding-inline:9px; } .view-toggle span.full{ display:none; } }
+
+.designer-layout{ flex:1; min-height:0; display:grid; grid-template-columns:1fr 340px; }
+.designer-layout[hidden]{ display:none; }
+@media (max-width:859px){ .designer-layout{ display:flex; flex-direction:column; flex:none; } }
+
+.designer-sketch{ border-right:1px solid var(--border); background:var(--surface); }
+.designer-results{ background:var(--surface); }
+@media (max-width:859px){ .designer-sketch{ border-right:none; border-bottom:1px solid var(--border); } }
+
+.designer-toolbar{
+  flex:none; display:flex; gap:8px; padding:10px 14px; border-bottom:1px solid var(--border);
+  flex-wrap:wrap; align-items:center;
+}
+.designer-toolbar select{
+  font-family:var(--font-body); font-size:13px; color:var(--fg); background:var(--surface-2);
+  border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+}
+.sketcher-host{ flex:1; min-height:420px; position:relative; background:#fff; }
+.sketcher-host openchemlib-editor{ position:absolute; inset:0; width:100%; height:100%; }
+@media (max-width:859px){ .sketcher-host{ height:420px; } }
+
+.designer-viewer-wrap{ position:relative; height:220px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#05070a; }
+.designer-viewer-wrap .viewer-hint{ font-size:12px; padding:14px; }
+
+.risk-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:6px; border-bottom:1px solid var(--border); font-size:13px; }
+.risk-row:last-child{ border-bottom:none; }
+
+/* scrollbar */
+.pane-scroll::-webkit-scrollbar, .chat-log::-webkit-scrollbar{ width:9px; }
+.pane-scroll::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb{ background:var(--border); border-radius:5px; }
+.pane-scroll::-webkit-scrollbar-thumb:hover, .chat-log::-webkit-scrollbar-thumb:hover{ background:var(--accent); }
+
+/* ambient backdrop glow, fixed behind the whole app -- slowly drifts for a living, non-static feel */
+body::before{
+  content:""; position:fixed; inset:-10%; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(640px 420px at 8% -8%, var(--accent-soft), transparent 60%),
+    radial-gradient(560px 420px at 105% 10%, var(--accent-2-soft), transparent 60%),
+    radial-gradient(480px 360px at 50% 115%, var(--accent-2-soft), transparent 65%);
+  animation:drift-bg 26s ease-in-out infinite alternate;
+}
+/* faint lab-console grid texture, fixed behind the whole app */
+body::after{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.05;
+  background-image:
+    linear-gradient(var(--fg-muted) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fg-muted) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+
+/* drifting starfield + CRT scanlines -- real DOM layers (not body::before/after, already used above) */
+.starfield{ position:fixed; inset:-15%; z-index:-1; pointer-events:none; overflow:hidden; }
+.starfield .layer{
+  position:absolute; inset:0; background-repeat:repeat; animation:drift-stars linear infinite;
+}
+.starfield .layer-a{
+  background-image:
+    radial-gradient(1.6px 1.6px at 20px 30px, var(--accent) 0%, transparent 70%),
+    radial-gradient(1.2px 1.2px at 140px 90px, var(--fg) 0%, transparent 70%),
+    radial-gradient(1.4px 1.4px at 260px 20px, var(--accent-2) 0%, transparent 70%),
+    radial-gradient(1px 1px at 90px 160px, var(--fg) 0%, transparent 70%),
+    radial-gradient(1.3px 1.3px at 320px 140px, var(--accent) 0%, transparent 70%);
+  background-size:360px 220px; animation-duration:140s; opacity:.55;
+}
+.starfield .layer-b{
+  background-image:
+    radial-gradient(1px 1px at 60px 60px, var(--fg) 0%, transparent 70%),
+    radial-gradient(1.1px 1.1px at 200px 180px, var(--accent-2) 0%, transparent 70%),
+    radial-gradient(.9px .9px at 300px 40px, var(--fg) 0%, transparent 70%),
+    radial-gradient(1.2px 1.2px at 40px 220px, var(--accent) 0%, transparent 70%);
+  background-size:400px 280px; animation-duration:200s; animation-direction:reverse; opacity:.4;
+}
+.starfield .layer-c{ animation:twinkle 4.5s ease-in-out infinite; }
+.crt-scan{
+  position:fixed; inset:0; z-index:40; pointer-events:none; opacity:.04; mix-blend-mode:overlay;
+  background-image:repeating-linear-gradient(to bottom, #fff 0px, transparent 1px, transparent 3px);
+  animation:scanline-roll 7s linear infinite;
+}
+@media (prefers-reduced-motion:reduce){ .starfield .layer, .crt-scan{ animation:none; } }
+
+/* ---------- boot splash ---------- */
+.boot-splash{
+  position:fixed; inset:0; z-index:100; background:var(--bg); color:var(--accent);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  font-family:var(--font-mono); animation:boot-fade .5s ease 2.05s forwards;
+}
+.boot-splash .boot-logo{ width:64px; height:64px; filter:drop-shadow(0 0 18px var(--accent-soft)); }
+.boot-splash .boot-lines{ font-size:12.5px; color:var(--fg-muted); text-align:left; min-width:260px; }
+.boot-splash .boot-lines div{ opacity:0; animation:fade-in-up .3s ease forwards; }
+.boot-splash .boot-lines div:nth-child(1){ animation-delay:.15s; }
+.boot-splash .boot-lines div:nth-child(2){ animation-delay:.5s; }
+.boot-splash .boot-lines div:nth-child(3){ animation-delay:.85s; }
+.boot-splash .boot-lines div:nth-child(4){ animation-delay:1.2s; color:var(--accent); }
+.boot-splash .boot-lines .ok{ color:var(--accent); }
+.boot-splash .boot-cursor{ display:inline-block; width:6px; height:11px; background:var(--accent); margin-left:2px; animation:boot-blink 1s step-end infinite; vertical-align:middle; }
+.boot-splash .boot-bar-track{ width:260px; height:3px; border-radius:2px; background:var(--surface-2); overflow:hidden; border:1px solid var(--border); }
+.boot-splash .boot-bar-fill{ height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); animation:boot-bar 1.7s cubic-bezier(.2,.7,.3,1) forwards; }
+@media (prefers-reduced-motion:reduce){ .boot-splash{ display:none; } }
+
+/* ---------- landing (clean start screen, Claude-style prompt box) ---------- */
+.landing{
+  position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+  background:var(--bg); padding:24px; opacity:1; visibility:visible;
+  transition:opacity .45s ease, visibility .45s ease;
+}
+.landing.landing-hidden{ opacity:0; visibility:hidden; pointer-events:none; transform:scale(1.03); }
+.landing{ transition:opacity .5s ease, visibility .5s ease, transform .5s cubic-bezier(.16,1,.3,1); }
+.landing-inner{
+  width:100%; max-width:620px; display:flex; flex-direction:column; align-items:center; gap:20px;
+  text-align:center; animation:fade-in-up .6s ease both;
+}
+.landing-form, .landing-chips{ transition:opacity .2s ease; }
+.landing.is-working .landing-form, .landing.is-working .landing-chips{ display:none; }
+.landing-working{ display:none; flex-direction:column; align-items:center; gap:14px; animation:fade-in-up .3s ease both; }
+.landing.is-working .landing-working{ display:flex; }
+.landing-status{ color:var(--fg-muted); font-size:14.5px; min-height:20px; }
+.landing-status b{ color:var(--fg); }
+.landing-logo{ width:60px; height:60px; filter:drop-shadow(0 0 20px var(--accent-soft)) drop-shadow(0 0 12px var(--accent-2-soft)); }
+.landing-title{
+  font-family:var(--font-display); font-weight:700; font-size:32px; margin:0; letter-spacing:.01em;
+  background:linear-gradient(100deg, var(--fg) 10%, var(--accent) 40%, var(--accent-2) 65%, var(--fg) 90%);
+  background-size:220% auto; -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:gradient-shift 6s ease-in-out infinite;
+}
+.landing-sub{ margin:0; color:var(--fg-muted); font-size:14.5px; max-width:440px; line-height:1.5; }
+.landing-form{
+  width:100%; display:flex; align-items:center; gap:10px; background:var(--surface-2);
+  border:1px solid var(--border); border-radius:16px; padding:6px 6px 6px 20px;
+  box-shadow:0 0 0 1px var(--accent-soft), 0 16px 50px -16px var(--accent-2-soft);
+  transition:box-shadow .2s ease, border-color .2s ease;
+}
+.landing-form:focus-within{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), 0 16px 50px -12px var(--accent-2-soft); }
+.landing-input{
+  flex:1; border:none; background:transparent; color:var(--fg); font-family:var(--font-body);
+  font-size:15px; padding:12px 0; outline:none; min-width:0;
+}
+.landing-input::placeholder{ color:var(--fg-muted); }
+.landing-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.landing-chips .chip{ animation:fade-in-up .3s ease both; }
+@media (prefers-reduced-motion:reduce){ .landing, .landing-inner{ animation:none; transition:none; } }
+</style>
+</head>
+<body>
+
+<div class="starfield" aria-hidden="true">
+  <div class="layer layer-a"></div>
+  <div class="layer layer-b"></div>
+</div>
+<div class="crt-scan" aria-hidden="true"></div>
+
+<div class="boot-splash" id="bootSplash" aria-hidden="true">
+  <svg class="brand-mark boot-logo" viewBox="0 0 28 28">
+    <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+    <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+    <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+    <circle class="nucleus" cx="14" cy="14" r="2.4"/>
+  </svg>
+  <div class="boot-lines">
+    <div>&gt; booting protein bench<span class="boot-cursor"></span></div>
+    <div>&gt; loading structural viewer<span class="ok">... ok</span></div>
+    <div>&gt; calibrating docking engine<span class="ok">... ok</span></div>
+    <div>&gt; ready.</div>
+  </div>
+  <div class="boot-bar-track"><div class="boot-bar-fill"></div></div>
+</div>
+
+<div class="landing" id="landing">
+  <div class="landing-inner">
+    <svg class="brand-mark landing-logo" viewBox="0 0 28 28" aria-hidden="true">
+      <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+      <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+      <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+      <circle class="nucleus" cx="14" cy="14" r="2.4"/>
+    </svg>
+    <h1 class="landing-title">Protein Bench</h1>
+    <p class="landing-sub">Load a structure, design a molecule, or ask for both at once &mdash; e.g. &ldquo;dock LSD in the 5-HT2A receptor&rdquo;.</p>
+    <form class="landing-form" id="landingForm">
+      <input type="text" id="landingInput" class="landing-input" placeholder="Dock LSD in the 5-HT2A receptor..." autocomplete="off" autofocus>
+      <button class="send-btn" type="submit" aria-label="Go">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+    <div class="landing-chips" id="landingChips">
+      <button type="button" class="chip" data-q="Dock LSD in the 5-HT2A receptor">Dock LSD in the 5-HT2A receptor</button>
+      <button type="button" class="chip" data-q="Load acetylcholinesterase">Load acetylcholinesterase</button>
+      <button type="button" class="chip" data-q="Show me HIV protease">Show me HIV protease</button>
+    </div>
+    <div class="landing-working" id="landingWorking">
+      <div class="loading-dot"><span></span><span></span><span></span></div>
+      <div class="landing-status" id="landingStatus">Working on it...</div>
+    </div>
+  </div>
+</div>
+
+<div class="app app-pending">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+        <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+        <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+        <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
+        <circle class="nucleus" cx="14" cy="14" r="2.4"/>
+      </svg>
+      <span class="brand-text">Protein Bench</span>
+    </div>
+    <span class="status-dot" aria-hidden="true"></span>
+    <div class="current-entry" id="currentEntry">no structure loaded</div>
+    <div class="topbar-spacer"></div>
+    <button class="btn" id="railToggleBtn" type="button">Structure info</button>
+    <button class="btn view-toggle" id="viewToggleBtn" type="button">Molecule designer</button>
+    <div class="mobile-tabs" id="mobileTabs">
+      <button type="button" data-tab="rail" aria-pressed="true">Load &amp; facts</button>
+      <button type="button" data-tab="chat" aria-pressed="false">Ask</button>
+    </div>
+  </header>
+
+  <div class="layout" id="proteinLayout">
+    <aside class="pane rail" id="railPane">
+      <div class="pane-scroll">
+        <section>
+          <div class="section-label">Load a structure</div>
+          <div class="field-row">
+            <input type="text" id="searchInput" placeholder="Enzyme name or PDB ID, e.g. lysozyme" autocomplete="off">
+          </div>
+          <div class="field-row" style="margin-top:7px;">
+            <button class="btn btn-primary btn-block" id="searchBtn" type="button">Search &amp; load</button>
+          </div>
+          <div class="field-row" style="margin-top:7px;">
+            <button class="btn btn-block" id="uploadBtn" type="button">Upload .pdb / .cif file</button>
+            <input type="file" id="fileInput" accept=".pdb,.ent,.cif,.mmcif" hidden>
+          </div>
+          <div class="hint" style="margin-top:7px;">Try "HIV protease", "acetylcholinesterase", or a PDB ID like 1EVE. Once a structure is loaded, this box also jumps to a residue &mdash; try "Find me Tyr453" or "Y453".</div>
+        </section>
+
+        <section id="resultsSection" hidden>
+          <div class="section-label">Matches</div>
+          <div class="results-list" id="resultsList"></div>
+        </section>
+
+        <section id="factsSection" hidden>
+          <div class="section-label">Structure facts</div>
+          <div id="factsList"></div>
+        </section>
+
+        <section id="ligandSection" hidden>
+          <div class="section-label">Bound ligands</div>
+          <div class="tag-list" id="ligandTags"></div>
+        </section>
+
+        <section id="chainSection" hidden>
+          <div class="section-label">Chains</div>
+          <div class="tag-list" id="chainTags"></div>
+        </section>
+
+        <section>
+          <div class="section-label">Quick actions</div>
+          <div class="chip-grid" id="quickActions"></div>
+        </section>
+      </div>
+    </aside>
+
+    <main class="pane stage">
+      <div class="stage-viewer" id="viewerContainer"></div>
+      <div class="viewer-hint" id="viewerHint" hidden>Loading structure...</div>
+      <div class="hud-corner tl" aria-hidden="true"></div>
+      <div class="hud-corner tr" aria-hidden="true"></div>
+      <div class="hud-corner bl" aria-hidden="true"></div>
+      <div class="hud-corner br" aria-hidden="true"></div>
+      <div class="hud-scan" aria-hidden="true"></div>
+    </main>
+
+    <aside class="pane chatpane" id="chatPane">
+      <div class="chat-latest" id="chatLatest" hidden></div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" id="chatForm">
+        <button type="button" class="history-btn" id="historyToggleBtn" aria-label="Show conversation history" title="Conversation history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </button>
+        <textarea id="chatInput" placeholder="Ask e.g. 'show the binding pocket'" rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <div class="designer-layout" id="designerView" hidden>
+    <section class="pane designer-sketch">
+      <div class="designer-toolbar">
+        <select id="exampleSelect">
+          <option value="">Load example...</option>
+          <option value="CC(=O)Oc1ccccc1C(=O)O">Aspirin</option>
+          <option value="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</option>
+          <option value="Cn1cnc2c1c(=O)n(C)c(=O)n2C">Caffeine</option>
+          <option value="COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2">Donepezil (E20)</option>
+          <option value="CCN(CC)C(=O)C1CN(C2CC3=CNC4=CC=CC(=C34)C2=C1)C">LSD (fused rings)</option>
+        </select>
+        <button class="btn" id="clearSketchBtn" type="button">Clear</button>
+        <button class="btn" id="cleanSketchBtn" type="button">Clean up structure</button>
+        <button class="btn btn-primary" id="analyzeBtn" type="button">Generate 3D &amp; analyze</button>
+      </div>
+      <div class="hint" style="padding:0 14px 8px;">To fuse a new ring onto an existing one (e.g. a cyclopentane onto a benzene/cyclohexane), pick a ring template on the left and click <i>directly on one of the existing ring's bonds</i>, not empty space &mdash; the editor shares that bond and lays out clean, idealized angles automatically. Dragging a new bond out from an existing atom with the bond tool snaps to proper angles the same way, even if your drag isn't precise. Once you've placed atoms, though, dragging them around freely does <i>not</i> re-snap to proper angles (a limit of this sketcher widget, not something we can fix per-drag) &mdash; click <b>Clean up structure</b> any time to re-idealize the whole 2D layout from the connectivity, or just trust it: every structure is automatically re-idealized this way right before 3D generation and docking, so your 2D layout can never distort those results.</div>
+      <div class="sketcher-host" id="sketcherHost"></div>
+    </section>
+
+    <aside class="pane designer-results">
+      <div class="pane-scroll">
+        <section>
+          <div class="section-label">3D preview</div>
+          <div class="designer-viewer-wrap">
+            <div class="stage-viewer" id="designerViewerContainer"></div>
+            <div class="viewer-hint" id="designerViewerHint">Sketch a structure, then click "Generate 3D &amp; analyze".</div>
+            <div class="hud-corner tl" aria-hidden="true"></div>
+            <div class="hud-corner tr" aria-hidden="true"></div>
+            <div class="hud-corner bl" aria-hidden="true"></div>
+            <div class="hud-corner br" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <section id="designerPropsSection" hidden>
+          <div class="section-label">Molecular properties</div>
+          <div id="designerPropsList"></div>
+        </section>
+
+        <section id="designerDruglikenessSection" hidden>
+          <div class="section-label">Drug-likeness &amp; safety</div>
+          <div id="designerDruglikeness"></div>
+          <div id="designerTox" class="pill-row" style="margin-top:8px;"></div>
+          <div class="hint" style="margin-top:7px;">Fragment-based heuristics (OpenChemLib) &mdash; not potency, efficacy or toxicology results.</div>
+        </section>
+
+        <section id="designerReferenceSection" hidden>
+          <div class="section-label">Literature reference (ChEMBL)</div>
+          <div id="designerReference"></div>
+        </section>
+
+        <section id="designerCompareSection" hidden>
+          <div class="section-label">Compare against the pocket</div>
+          <div class="option-grid">
+            <div class="option-card">
+              <div class="option-title">Quick comparison</div>
+              <button class="btn btn-block" id="compareInProteinBtn" type="button">Add to protein view</button>
+              <div class="hint">Size/shape reference only &mdash; not docked or aligned.</div>
+            </div>
+            <div class="option-card featured">
+              <div class="option-title">AutoDock Vina</div>
+              <button class="btn btn-primary btn-block" id="dockBtn" type="button">Dock into pocket</button>
+              <div class="hint">Real docking via the local server. Takes 30&ndash;90s.</div>
+            </div>
+          </div>
+          <div id="dockStatus" class="hint" style="margin-top:9px;"></div>
+          <div id="dockResults"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdbe-molstar@3.3.0/build/pdbe-molstar-plugin.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ============================== constants ============================== */
+  var EXCLUDE_LIGAND_CODES = new Set(["HOH","NAG","MAN","BMA","FUC","GAL","SIA","SO4","PO4","GOL","EDO","PEG",
+    "PG4","ACT","FMT","TRS","IOD","BR","CL","NA","K","MG","CA","ZN","MN","FE","FE2","CO","NI","CU","CD","HG",
+    "PB","1PE","MPD","DMS","IPA","UNK","UNX","NH4","ACE","NME",
+    // membrane-protein crystallization/cryo-EM additives: lipids, cholesterol analogs, detergents
+    "CLR","CHS","Y01","OLA","OLB","OLC","OLZ","LMG","LHG","LPP","PLM","STE","MC3","PCW","POV",
+    "BOG","DDM","LDA","C8E","P33","PGE","UND","PEO","PE4","9YT","9Y2"]);
+  var CHAIN_PALETTE = ["#2dd4bf","#f59e0b","#818cf8","#fb7185","#34d399","#60a5fa","#e879f9","#facc15","#fb923c","#4ade80"];
+  var DEFAULT_PDB_ID = "1eve";
+
+  // Standard amino acid one-/three-letter codes, for parsing residue references like "Tyr453" or
+  // "Y453" (as seen in papers, e.g. "obafluorin covalently binds Tyr453") typed into the search box.
+  var AA3_LIST = ["ALA","ARG","ASN","ASP","CYS","GLN","GLU","GLY","HIS","ILE","LEU","LYS","MET","PHE","PRO","SER","THR","TRP","TYR","VAL"];
+  var AA1_TO_AA3 = { A:"ALA", R:"ARG", N:"ASN", D:"ASP", C:"CYS", Q:"GLN", E:"GLU", G:"GLY", H:"HIS", I:"ILE",
+    L:"LEU", K:"LYS", M:"MET", F:"PHE", P:"PRO", S:"SER", T:"THR", W:"TRP", Y:"TYR", V:"VAL" };
+  var AA3_TO_NAME = { ALA:"alanine", ARG:"arginine", ASN:"asparagine", ASP:"aspartate", CYS:"cysteine",
+    GLN:"glutamine", GLU:"glutamate", GLY:"glycine", HIS:"histidine", ILE:"isoleucine", LEU:"leucine",
+    LYS:"lysine", MET:"methionine", PHE:"phenylalanine", PRO:"proline", SER:"serine", THR:"threonine",
+    TRP:"tryptophan", TYR:"tyrosine", VAL:"valine" };
+
+  // Real literature/database values (ChEMBL, chembl.org) for the preset example compounds, matched
+  // by exact structure (see buildReferenceCompoundIndex) so this is shown next to our fragment
+  // heuristic for comparison, only for these known compounds -- a novel design never matches.
+  var REFERENCE_COMPOUNDS_BY_SMILES = {
+    "CC(=O)Oc1ccccc1C(=O)O": {
+      name: "Aspirin", chemblId: "CHEMBL25", firstApproval: 1950,
+      lit: { mw: 180.16, logP: 1.31, psa: 63.6, hbd: 1, hba: 3, qed: 0.55 },
+      mechanism: "Cyclooxygenase (COX-1/COX-2) inhibitor &mdash; irreversibly acetylates the enzyme's active-site serine.",
+      potency: "COX-1 IC50 &asymp; 11.4 &micro;M (human, radioimmunoassay; weak as a classical reversible inhibitor, consistent with its irreversible acetylation mechanism)."
+    },
+    "Cn1cnc2c1c(=O)n(C)c(=O)n2C": {
+      name: "Caffeine", chemblId: "CHEMBL113", firstApproval: 1948,
+      lit: { mw: 194.19, logP: -1.03, psa: 61.82, hbd: 0, hba: 6, qed: 0.54 },
+      mechanism: "Adenosine receptor antagonist (non-selective, A1/A2A).",
+      potency: null
+    },
+    "COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2": {
+      name: "Donepezil", chemblId: "CHEMBL502", firstApproval: 1996,
+      lit: { mw: 379.50, logP: 4.36, psa: 38.77, hbd: 0, hba: 4, qed: 0.75 },
+      mechanism: "Acetylcholinesterase inhibitor (reversible) &mdash; this is the drug co-crystallized in the default 1EVE structure this app loads.",
+      potency: "AChE IC50 &asymp; 2.3 nM (human erythrocyte AChE, radiometric assay) &mdash; among the most potent reported values for this target."
+    },
+    "CCN(CC)C(=O)C1CN(C2CC3=CNC4=CC=CC(=C34)C2=C1)C": {
+      name: "LSD (lysergide)", chemblId: "CHEMBL263881", firstApproval: null,
+      lit: { mw: 323.44, logP: 2.91, psa: 39.34, hbd: 1, hba: 2, qed: 0.94 },
+      mechanism: "5-HT2A receptor agonist (also binds other serotonin/dopamine receptors) &mdash; this is the real pharmacology behind the A1EK5 pocket in the 9LL7 example used elsewhere in this app.",
+      potency: "5-HT2A Ki &asymp; 2.6&ndash;4 nM, agonist EC50 &asymp; 13 nM, Emax &asymp; 100% (full agonist, human 5-HT2A, several independent radioligand/functional assays) &mdash; a useful real-world check against this app's own AutoDock Vina score for LSD into the 9LL7/A1EK5 pocket, which was around -8.6 to -8.7 kcal/mol: in the right favorable direction, though Vina scores aren't calibrated to match literature Ki values directly."
+    }
+  };
+  var referenceCompoundIndex = null; // built lazily: { [idcode]: entry } -- see buildReferenceCompoundIndex()
+  function buildReferenceCompoundIndex(){
+    // Computing idcodes here (not hardcoding them) avoids transcription errors: OpenChemLib idcodes
+    // can contain non-printable bytes that don't survive being manually copied into source code.
+    if(referenceCompoundIndex) return referenceCompoundIndex;
+    referenceCompoundIndex = {};
+    Object.keys(REFERENCE_COMPOUNDS_BY_SMILES).forEach(function(smiles){
+      var idcode = OCL.Molecule.fromSmiles(smiles).getIDCode();
+      referenceCompoundIndex[idcode] = REFERENCE_COMPOUNDS_BY_SMILES[smiles];
+    });
+    return referenceCompoundIndex;
+  }
+
+  /* ============================== state ============================== */
+  var viewerInstance = null;
+  var currentPdbId = null;
+  var entryFacts = null;      // {id,title,method,resolution,organisms,chains:[{chain,name}],ligands:[{code,name,chain,formula}]}
+  var pocketModeActive = false;
+  var customDataActive = false;
+  var OCL = null;                 // set once the designer module finishes loading
+  var sketcherEl = null;
+  var designerViewer = null;
+  var lastDesignedSdf = null;     // most recently generated 3D structure, for "add to protein view"
+  var lastDesignedHeavyAtoms = null; // heavy-atom count of that structure, for ligand efficiency
+  var lastDockedPosePdb = null;   // most recent successful docking pose, re-shown after pocket views
+  var lastDockedComplexPdb = null; // same pose + receptor as ONE structure, for real residue/H-bond detail
+  var lastDockedForPdbId = null;  // which structure that pose belongs to
+
+  /* ============================== dom refs ============================== */
+  var $ = function(id){ return document.getElementById(id); };
+  var chatLog = $("chatLog"), chatForm = $("chatForm"), chatInput = $("chatInput"), sendBtn = $("sendBtn");
+  var chatLatest = $("chatLatest"), historyToggleBtn = $("historyToggleBtn");
+  var searchInput = $("searchInput"), searchBtn = $("searchBtn");
+  var uploadBtn = $("uploadBtn"), fileInput = $("fileInput");
+  var resultsSection = $("resultsSection"), resultsList = $("resultsList");
+  var factsSection = $("factsSection"), factsList = $("factsList");
+  var ligandSection = $("ligandSection"), ligandTags = $("ligandTags");
+  var chainSection = $("chainSection"), chainTags = $("chainTags");
+  var quickActions = $("quickActions");
+  var currentEntry = $("currentEntry");
+  var viewerHint = $("viewerHint");
+  var railPane = $("railPane"), chatPane = $("chatPane"), mobileTabs = $("mobileTabs");
+  var proteinLayout = $("proteinLayout"), designerView = $("designerView"), viewToggleBtn = $("viewToggleBtn");
+  var railToggleBtn = $("railToggleBtn");
+  var exampleSelect = $("exampleSelect"), clearSketchBtn = $("clearSketchBtn"), cleanSketchBtn = $("cleanSketchBtn"), analyzeBtn = $("analyzeBtn");
+  var sketcherHost = $("sketcherHost");
+  var designerViewerContainer = $("designerViewerContainer"), designerViewerHint = $("designerViewerHint");
+  var designerPropsSection = $("designerPropsSection"), designerPropsList = $("designerPropsList");
+  var designerDruglikenessSection = $("designerDruglikenessSection"), designerDruglikeness = $("designerDruglikeness");
+  var designerTox = $("designerTox");
+  var designerReferenceSection = $("designerReferenceSection"), designerReference = $("designerReference");
+  var designerCompareSection = $("designerCompareSection"), compareInProteinBtn = $("compareInProteinBtn");
+  var dockBtn = $("dockBtn"), dockStatus = $("dockStatus"), dockResults = $("dockResults");
+  var landing = $("landing"), landingForm = $("landingForm"), landingInput = $("landingInput"), landingChips = $("landingChips");
+  var landingWorking = $("landingWorking"), landingStatus = $("landingStatus");
+  var appRoot = document.querySelector(".app");
+
+  /* ============================== utils ============================== */
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function titleCase(s){ return s.replace(/\w\S*/g, function(t){ return t[0].toUpperCase()+t.slice(1).toLowerCase(); }); }
+
+  async function fetchJSON(url, opts){
+    var res = await fetch(url, opts);
+    if(!res.ok) throw new Error("request failed (" + res.status + ")");
+    return res.json();
+  }
+
+  /* ============================== chat log ============================== */
+  // Only the latest exchange renders by default (chatLatest, a plain-text card above the
+  // composer); the full back-and-forth still accumulates in chatLog, revealed via the history toggle.
+  var chatLatestPair = { user: null, assistant: null };
+  function renderLatest(){
+    if(!chatLatestPair.user && !chatLatestPair.assistant){ chatLatest.hidden = true; return; }
+    chatLatest.hidden = false;
+    chatLatest.innerHTML =
+      (chatLatestPair.user ? '<div class="latest-q">' + chatLatestPair.user + '</div>' : "") +
+      (chatLatestPair.assistant ? '<div class="latest-a">' + chatLatestPair.assistant + '</div>' : "");
+    chatLatest.scrollTop = chatLatest.scrollHeight;
+  }
+  function addMessage(role, html, opts){
+    opts = opts || {};
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + role;
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerHTML = html;
+    wrap.appendChild(bubble);
+    chatLog.appendChild(wrap);
+    chatLog.scrollTop = chatLog.scrollHeight;
+    if(role === "user"){ chatLatestPair = { user: html, assistant: null }; }
+    else { chatLatestPair.assistant = html; }
+    renderLatest();
+    return bubble;
+  }
+  function addLoadingMessage(text){
+    return addMessage("assistant", esc(text) + ' <span class="loading-dot"><span></span><span></span><span></span></span>');
+  }
+  function addExampleChips(bubble, items, handler){
+    items.forEach(function(it){
+      var chip = document.createElement("span");
+      chip.className = "tag ex";
+      chip.style.marginRight = "6px";
+      chip.textContent = it.label;
+      chip.addEventListener("click", function(){ handler(it.value); });
+      bubble.appendChild(document.createElement("br"));
+      bubble.appendChild(chip);
+    });
+  }
+
+  /* ============================== viewer bootstrap ============================== */
+  function initViewer(){
+    viewerInstance = new PDBeMolstarPlugin();
+    viewerInstance.render($("viewerContainer"), {
+      // Plugin requires a moleculeId/customData to render at all; this initial load happens behind
+      // the opaque landing screen (z-index above everything) so it's invisible either way, and gets
+      // replaced the moment the user's first query resolves to a real structure.
+      moleculeId: DEFAULT_PDB_ID,
+      bgColor: { r: 5, g: 7, b: 10 },
+      hideControls: true,
+      hideCanvasControls: ["controlToggle","controlInfo","selection","animation","trajectory"],
+      pdbeLink: false,
+      sequencePanel: false,
+      visualStyle: "cartoon",
+      lighting: "matte"
+    });
+  }
+
+  /* ============================== data loading ============================== */
+  async function runRcsbQuery(label, queryNode){
+    var body = {
+      query: queryNode,
+      return_type: "entry",
+      request_options: { paginate: { start: 0, rows: 5 } }
+    };
+    try{
+      var res = await fetch("https://search.rcsb.org/rcsbsearch/v2/query", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      if(res.status === 204){ console.debug("[ProteinBench search]", label, "-> 0 results (204)"); return []; }
+      if(!res.ok){
+        var errText = await res.text().catch(function(){ return ""; });
+        console.debug("[ProteinBench search]", label, "-> HTTP", res.status, errText);
+        throw new Error("search failed (" + res.status + ")");
+      }
+      var json = await res.json();
+      var ids = (json.result_set || []).map(function(r){ return r.identifier; });
+      console.debug("[ProteinBench search]", label, "-> ", ids);
+      return ids;
+    } catch(err){
+      console.debug("[ProteinBench search]", label, "-> ERROR", err.message);
+      throw err;
+    }
+  }
+
+  function titleFieldQuery(query, operator){
+    return {
+      type: "group",
+      logical_operator: "or",
+      nodes: [
+        { type: "terminal", service: "text", parameters: { attribute: "struct.title", operator: operator, value: query } },
+        { type: "terminal", service: "text", parameters: { attribute: "rcsb_polymer_entity.pdbx_description", operator: operator, value: query } }
+      ]
+    };
+  }
+
+  // Normalize characters that look identical to a plain hyphen/quote but aren't (macOS/iOS
+  // "smart punctuation" commonly substitutes these as you type), since exact-match search
+  // attributes can be picky about literal punctuation.
+  function normalizeQueryText(s){
+    return s
+      .replace(/[‐-―−]/g, "-")
+      .replace(/[‘’‛]/g, "'")
+      .replace(/[“”‟]/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  var STOPWORDS = { "the": 1, "a": 1, "an": 1, "of": 1, "for": 1, "show": 1, "me": 1, "load": 1, "find": 1 };
+
+  async function searchByName(rawQuery){
+    // Structured search against entry/molecule titles is much more precise than the generic
+    // full_text service, which ranks unrelated entries highly for short or filler-word queries
+    // (e.g. "the 5-HT2A receptor" would otherwise outrank a real 5-HT2A structure).
+    var query = normalizeQueryText(rawQuery);
+    console.debug("[ProteinBench search] query:", JSON.stringify(rawQuery), "normalized:", JSON.stringify(query));
+    var ids = await runRcsbQuery("title contains_phrase", titleFieldQuery(query, "contains_phrase"));
+    if(!ids.length) ids = await runRcsbQuery("title contains_words", titleFieldQuery(query, "contains_words"));
+    if(!ids.length){
+      ids = await runRcsbQuery("full_text", { type: "terminal", service: "full_text", parameters: { value: query } }).catch(function(){ return []; });
+    }
+    if(!ids.length){
+      // Last resort: drop stopwords/punctuation and search each significant word on its own,
+      // taking the first word that turns up anything (handles odd phrasing/typos better than
+      // requiring every word to match at once).
+      var words = query.replace(/[^a-z0-9]+/gi, " ").split(" ").filter(function(w){
+        return w.length > 1 && !STOPWORDS[w.toLowerCase()];
+      });
+      for(var i = 0; i < words.length && !ids.length; i++){
+        ids = await runRcsbQuery("word:" + words[i], titleFieldQuery(words[i], "contains_words")).catch(function(){ return []; });
+      }
+    }
+    return ids;
+  }
+
+  function looksLikePdbId(s){ return /^[0-9][a-z0-9]{3}$/i.test(s.trim()); }
+
+  async function buildEntryFacts(pdbId){
+    var id = pdbId.toLowerCase();
+    var entry = await fetchJSON("https://data.rcsb.org/rest/v1/core/entry/" + id);
+    var molecules = await fetchJSON("https://www.ebi.ac.uk/pdbe/api/pdb/entry/molecules/" + id).catch(function(){ return null; });
+    var mols = (molecules && molecules[id]) || [];
+
+    var organismSet = {};
+    var geneSet = {};
+    var chains = [];
+    var ligands = [];
+    mols.forEach(function(m){
+      if(m.molecule_type && m.molecule_type.indexOf("polypeptide") === 0 || m.molecule_type === "polyribonucleotide" || m.molecule_type === "polydeoxyribonucleotide"){
+        (m.in_chains || []).forEach(function(c){ chains.push({ chain: c, name: (m.molecule_name||[])[0] || "Polymer" }); });
+        (m.source || []).forEach(function(s){ if(s.organism_scientific_name) organismSet[s.organism_scientific_name] = true; });
+        (m.gene_name || []).forEach(function(g){ if(g) geneSet[g] = true; });
+      } else if(m.molecule_type === "bound"){
+        var code = (m.chem_comp_ids || [])[0];
+        if(!code) return;
+        var formula = (m.bound_details && m.bound_details[0] && m.bound_details[0].formula) || "";
+        ligands.push({ code: code, name: (m.molecule_name||[])[0] || code, chain: (m.in_chains||[])[0], formula: formula });
+      }
+    });
+
+    var resolution = (entry.rcsb_entry_info && entry.rcsb_entry_info.resolution_combined && entry.rcsb_entry_info.resolution_combined[0]) || null;
+    var method = (entry.exptl && entry.exptl[0] && entry.exptl[0].method) || (entry.rcsb_entry_info && entry.rcsb_entry_info.experimental_method) || "Unknown";
+
+    return {
+      id: id.toUpperCase(),
+      title: (entry.struct && entry.struct.title) || "",
+      method: method,
+      resolution: resolution,
+      organisms: Object.keys(organismSet),
+      genes: Object.keys(geneSet),
+      chains: chains,
+      ligands: ligands
+    };
+  }
+
+  function primaryLigand(facts, preferCode, preferName){
+    if(!facts || !facts.ligands.length) return null;
+    if(preferCode){
+      var byCode = facts.ligands.find(function(l){ return l.code.toLowerCase() === preferCode.toLowerCase(); });
+      if(byCode) return byCode;
+    }
+    if(preferName){
+      var byName = facts.ligands.find(function(l){ return l.name.toLowerCase().indexOf(preferName.toLowerCase()) !== -1; });
+      if(byName) return byName;
+    }
+    var interesting = facts.ligands.find(function(l){ return !EXCLUDE_LIGAND_CODES.has(l.code.toUpperCase()); });
+    return interesting || facts.ligands[0];
+  }
+
+  /* ============================== rendering: facts / ligands / chains ============================== */
+  function renderFacts(facts){
+    currentEntry.innerHTML = '<b>' + esc(facts.id) + '</b> &middot; ' + esc(facts.title.length > 60 ? facts.title.slice(0,57)+'...' : facts.title);
+
+    factsList.innerHTML = "";
+
+    var longRows = [
+      ["Title", facts.title || " - "],
+      ["Organism", facts.organisms.length ? facts.organisms.join(", ") : " - "]
+    ];
+    longRows.forEach(function(r){
+      var div = document.createElement("div");
+      div.className = "fact";
+      div.innerHTML = '<div class="k">' + esc(r[0]) + '</div><div class="v">' + esc(r[1]) + "</div>";
+      factsList.appendChild(div);
+    });
+
+    var grid = document.createElement("div");
+    grid.className = "stat-grid";
+    grid.style.margin = "10px 0";
+    var tiles = [
+      ["Method", facts.method || " - "],
+      ["Resolution", facts.resolution ? facts.resolution.toFixed(2) + " Å" : " - "],
+      ["Chains", facts.chains.length ? facts.chains.map(function(c){return c.chain;}).join(", ") : " - "],
+      ["Gene", facts.genes.length ? facts.genes.join(", ") : " - "]
+    ];
+    tiles.forEach(function(t){
+      var tile = document.createElement("div");
+      tile.className = "stat-tile";
+      tile.title = t[1];
+      tile.innerHTML = '<div class="k">' + esc(t[0]) + '</div><div class="v">' + esc(t[1]) + "</div>";
+      grid.appendChild(tile);
+    });
+    factsList.appendChild(grid);
+
+    var verifyDiv = document.createElement("div");
+    verifyDiv.className = "fact";
+    verifyDiv.innerHTML = '<div class="k">Verify</div><div class="v"><a href="https://www.rcsb.org/structure/' + esc(facts.id) +
+      '" target="_blank" rel="noopener">RCSB entry ' + esc(facts.id) + ' &#8599;</a> &middot; ' +
+      '<a href="https://www.ebi.ac.uk/pdbe/entry/pdb/' + esc(facts.id.toLowerCase()) + '" target="_blank" rel="noopener">PDBe &#8599;</a></div>';
+    factsList.appendChild(verifyDiv);
+    factsSection.hidden = false;
+
+    ligandTags.innerHTML = "";
+    if(facts.ligands.length){
+      var primary = primaryLigand(facts);
+      facts.ligands.forEach(function(l){
+        var tag = document.createElement("span");
+        tag.className = "tag" + (primary && l.code === primary.code ? " primary" : "");
+        tag.textContent = l.code + (l.name && l.name.toLowerCase() !== l.code.toLowerCase() ? "  -  " + titleCase(l.name) : "");
+        tag.title = "Show binding pocket around " + l.code;
+        tag.addEventListener("click", function(){ runCommand("show binding pocket " + l.code); });
+        ligandTags.appendChild(tag);
+      });
+      ligandSection.hidden = false;
+    } else {
+      ligandSection.hidden = true;
+    }
+
+    chainTags.innerHTML = "";
+    if(facts.chains.length){
+      facts.chains.forEach(function(c, i){
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.style.borderColor = CHAIN_PALETTE[i % CHAIN_PALETTE.length];
+        tag.textContent = "Chain " + c.chain;
+        tag.title = c.name;
+        tag.addEventListener("click", function(){ runCommand("highlight chain " + c.chain); });
+        chainTags.appendChild(tag);
+      });
+      chainSection.hidden = false;
+    } else {
+      chainSection.hidden = true;
+    }
+  }
+
+  /* ============================== load flow ============================== */
+  async function loadPdbId(pdbId, opts){
+    opts = opts || {};
+    var id = pdbId.toLowerCase();
+    viewerHint.hidden = false; viewerHint.textContent = "Loading " + pdbId.toUpperCase() + "...";
+    try{
+      var facts = await buildEntryFacts(id);
+      if(!opts.skipReload){
+        await viewerInstance.visual.update({ moleculeId: id, visualStyle: "cartoon" }, true);
+      }
+      currentPdbId = id;
+      entryFacts = facts;
+      pocketModeActive = false;
+      customDataActive = false;
+      if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; }
+      renderFacts(facts);
+      viewerHint.hidden = true;
+      if(!opts.silent){
+        var lig = primaryLigand(facts);
+        var msg = "Loaded <b>" + esc(facts.id) + "</b>  -  " + esc(titleCase(facts.title.split(",")[0].toLowerCase())) + ".";
+        if(facts.resolution) msg += " " + facts.resolution.toFixed(2) + " Å, " + esc(facts.method) + ".";
+        if(lig) msg += " Bound ligand: <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ").";
+        addMessage("assistant", msg);
+      }
+      return facts;
+    } catch(err){
+      viewerHint.hidden = true;
+      addMessage("assistant", "I couldn't load <b>" + esc(pdbId.toUpperCase()) + "</b>  -  " + esc(err.message) + ".");
+      return null;
+    }
+  }
+
+  async function searchAndLoad(query){
+    query = query.trim();
+    if(!query) return;
+    if(looksLikePdbId(query)){
+      var ok = await fetchJSON("https://data.rcsb.org/rest/v1/core/entry/" + query.toLowerCase()).then(function(){return true;}).catch(function(){return false;});
+      if(ok){ await loadPdbId(query); return; }
+    }
+    var loading = addLoadingMessage("Searching for '" + query + "'");
+    try{
+      var ids = await searchByName(query);
+      loading.parentElement.remove();
+      if(!ids.length){
+        addMessage("assistant", "I couldn't find a structure matching '" + esc(query) + "'. Try a different name, or a PDB ID directly.");
+        return;
+      }
+      var top = ids[0];
+      var alts = ids.slice(1, 4);
+      await loadPdbId(top);
+      if(alts.length){
+        var bubble = addMessage("assistant", "Other matches for '" + esc(query) + "':");
+        addExampleChips(bubble, alts.map(function(a){ return {label: a, value: a}; }), function(id){ searchAndLoad(id); });
+      }
+    } catch(err){
+      loading.parentElement.remove();
+      addMessage("assistant", "Search failed  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function loadFromFile(file){
+    var text = await file.text();
+    var lower = file.name.toLowerCase();
+    var format = /\.(cif|mmcif)$/.test(lower) ? "mmcif" : "pdb";
+    var blob = new Blob([text], { type: "text/plain" });
+    var url = URL.createObjectURL(blob);
+    viewerHint.hidden = false; viewerHint.textContent = "Loading " + file.name + "...";
+    try{
+      await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: "cartoon" }, true);
+      currentPdbId = null;
+      entryFacts = null;
+      customDataActive = true;
+      pocketModeActive = false;
+      lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null;
+      currentEntry.innerHTML = '<b>' + esc(file.name) + '</b> &middot; local file';
+      factsSection.hidden = true; ligandSection.hidden = true; chainSection.hidden = true;
+      viewerHint.hidden = true;
+      addMessage("assistant", "Loaded local file <b>" + esc(file.name) + "</b>. Structure facts and auto ligand lookup aren't available for uploaded files, but viewer commands (spin, cartoon, surface, highlight residue...) work normally.");
+    } catch(err){
+      viewerHint.hidden = true;
+      addMessage("assistant", "Couldn't parse that file  -  " + esc(err.message) + ".");
+    }
+  }
+
+  /* ============================== command parser ============================== */
+  function need(action){
+    if(!currentPdbId && !customDataActive){
+      addMessage("assistant", "Load a structure first  -  search by name/PDB ID on the left, or just tell me one, e.g. 'load 1EVE'.");
+      return false;
+    }
+    return true;
+  }
+
+  function parseResidueRange(text){
+    var m = text.match(/residues?\s*(\d+)\s*(?:-|to|through|-)\s*(\d+)/i) || text.match(/residues?\s*(\d+)/i);
+    var chainM = text.match(/chain\s*([a-z0-9])/i);
+    if(m){
+      var start = parseInt(m[1], 10);
+      var end = m[2] ? parseInt(m[2], 10) : start;
+      return { start: start, end: end, chain: chainM ? chainM[1].toUpperCase() : null, aa: null };
+    }
+    // compact amino-acid-code form, e.g. "Tyr453", "Y453", "Tyr 453", "Tyr-453" -- how residues are
+    // usually cited in papers (e.g. "obafluorin covalently binds Tyr453").
+    var aa3Match = text.match(new RegExp("\\b(" + AA3_LIST.join("|") + ")[\\s-]*(\\d{1,4})\\b", "i"));
+    if(aa3Match){
+      return { start: parseInt(aa3Match[2], 10), end: parseInt(aa3Match[2], 10),
+        chain: chainM ? chainM[1].toUpperCase() : null, aa: aa3Match[1].toUpperCase() };
+    }
+    var aa1Match = text.match(/\b([ARNDCQEGHILKMFPSTWVY])[\s-]?(\d{1,4})\b/);
+    if(aa1Match){
+      return { start: parseInt(aa1Match[2], 10), end: parseInt(aa1Match[2], 10),
+        chain: chainM ? chainM[1].toUpperCase() : null, aa: AA1_TO_AA3[aa1Match[1].toUpperCase()] };
+    }
+    return null;
+  }
+
+  function defaultChain(){
+    if(entryFacts && entryFacts.chains.length) return entryFacts.chains[0].chain;
+    return "A";
+  }
+
+  async function showPocket(text){
+    if(!need()) return;
+    if(customDataActive || !entryFacts || !entryFacts.ligands.length){
+      addMessage("assistant", "I don't see a bound ligand to anchor a pocket view on" + (customDataActive ? " for this uploaded file." : " in this structure.") + " Try highlighting specific residues instead, e.g. 'highlight residues 50-60'.");
+      return;
+    }
+    var codeMatch = text.match(/\b([A-Z0-9]{2,5})\b/);
+    var explicitCode = null;
+    if(codeMatch){
+      var cand = codeMatch[1];
+      if(entryFacts.ligands.some(function(l){ return l.code.toUpperCase() === cand.toUpperCase(); })) explicitCode = cand;
+    }
+    var lig = primaryLigand(entryFacts, explicitCode, null);
+    if(!lig){ addMessage("assistant", "I couldn't identify which ligand to focus on."); return; }
+    var hasDockedPose = lastDockedPosePdb && lastDockedForPdbId === currentPdbId;
+    var loading = addLoadingMessage("Finding the pocket around " + lig.code);
+    try{
+      if(hasDockedPose && lastDockedComplexPdb){
+        // Mol*'s "surroundings/H-bonds" focus mechanism only finds nearby residues within the
+        // SAME loaded structure -- it can't relate our docked molecule (added as a separate
+        // structure) to the receptor. So instead we load ONE combined structure (receptor + our
+        // docked pose, built server-side; the native ligand was never part of it), select our
+        // pose by its chain ("Z", assigned server-side), and hand that loci to the same
+        // structure-focus manager ligandView itself uses, to get real residues + H-bonds.
+        var complexBlobUrl = URL.createObjectURL(new Blob([lastDockedComplexPdb], { type: "text/plain" }));
+        await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, visualStyle: "cartoon" }, true);
+        pocketModeActive = true;
+        // visual.update()'s own promise can resolve before the reload has actually finished
+        // settling internally; selecting a loci right after it can otherwise land on stale data.
+        await new Promise(function(resolve){
+          var done = false;
+          var sub = viewerInstance.events.loadComplete.subscribe(function onPocketLoad(){
+            if(done) return; done = true;
+            if(sub && sub.unsubscribe) sub.unsubscribe();
+            resolve();
+          });
+          setTimeout(function(){
+            if(done) return; done = true;
+            if(sub && sub.unsubscribe) sub.unsubscribe();
+            resolve();
+          }, 1200);
+        });
+        try {
+          var dockedLoci = viewerInstance.getLociForParams([{ auth_asym_id: "Z" }]);
+          await viewerInstance.plugin.managers.structure.focus.setFromLoci(dockedLoci);
+        } catch(e){ /* non-critical -- camera focus below still works even if this fails */ }
+        try { await viewerInstance.visual.focus([{ auth_asym_id: "Z" }]); } catch(e){ /* non-critical */ }
+        loading.parentElement.remove();
+        addMessage("assistant", "Here's your docked molecule in the <b>" + esc(lig.code) + "</b> pocket, with the surrounding residues (within 5 Å) and their hydrogen bonds to it shown  -  the native ligand (and any other bound molecules) are hidden so only your own structure shows.");
+      } else {
+        await viewerInstance.visual.update({ moleculeId: currentPdbId, ligandView: { label_comp_id: lig.code, auth_asym_id: lig.chain } }, true);
+        pocketModeActive = true;
+        loading.parentElement.remove();
+        addMessage("assistant", "Here's the binding pocket around <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ")  -  residues within 5 Å, with hydrogen bonds shown as dashed lines.");
+      }
+    } catch(err){
+      loading.parentElement.remove();
+      addMessage("assistant", "Couldn't render that pocket  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function restoreFullStructure(){
+    if(pocketModeActive && currentPdbId){
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
+      pocketModeActive = false;
+    }
+  }
+
+  async function highlightResidues(text){
+    if(!need()) return;
+    var r = parseResidueRange(text);
+    if(!r){ addMessage("assistant", "Tell me which residue(s), e.g. 'highlight residues 100-110' or 'highlight residue 57 chain A'."); return; }
+    await restoreFullStructure();
+    var chain = r.chain || defaultChain();
+    try{
+      await viewerInstance.visual.clearSelection();
+      await viewerInstance.visual.select({
+        data: [{ auth_asym_id: chain, start_residue_number: r.start, end_residue_number: r.end, color: "#fb7185", focus: true, representation: "ball-and-stick" }],
+        nonSelectedColor: "#4b5563"
+      });
+      var label = r.aa ? (titleCase(AA3_TO_NAME[r.aa]) + " " + r.start) : ("residue" + (r.start===r.end?"":"s") + " " + r.start + (r.start===r.end?"":"-"+r.end));
+      var msg = "Highlighted <b>" + esc(label) + "</b> on chain <b>" + esc(chain) + "</b>.";
+      if(r.aa && !r.chain) msg += " <span class=\"hint\" style=\"display:block;margin-top:4px;\">Assumed chain " + esc(chain) + " (add e.g. 'chain B' if this residue is numbered on a different chain) &mdash; also note PDB residue numbering can differ from a paper's UniProt numbering for the same protein.</span>";
+      addMessage("assistant", msg);
+    } catch(err){
+      addMessage("assistant", "Couldn't highlight that range  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function highlightChain(text){
+    if(!need()) return;
+    var m = text.match(/chain\s*([a-z0-9])/i);
+    var chain = m ? m[1].toUpperCase() : defaultChain();
+    await restoreFullStructure();
+    try{
+      await viewerInstance.visual.clearSelection();
+      await viewerInstance.visual.select({ data: [{ auth_asym_id: chain, color: "#2dd4bf", focus: true }], nonSelectedColor: "#4b5563" });
+      addMessage("assistant", "Highlighted chain <b>" + esc(chain) + "</b>.");
+    } catch(err){
+      addMessage("assistant", "Couldn't highlight that chain  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function colorByChain(){
+    if(!need()) return;
+    await restoreFullStructure();
+    if(!entryFacts || entryFacts.chains.length < 2){
+      var chain = defaultChain();
+      await viewerInstance.visual.clearSelection();
+      addMessage("assistant", "This structure only has one polymer chain, so there's nothing extra to distinguish  -  chain <b>" + esc(chain) + "</b> is already one color.");
+      return;
+    }
+    var data = entryFacts.chains.map(function(c, i){ return { auth_asym_id: c.chain, color: CHAIN_PALETTE[i % CHAIN_PALETTE.length] }; });
+    try{
+      await viewerInstance.visual.clearSelection();
+      await viewerInstance.visual.select({ data: data });
+      addMessage("assistant", "Colored each chain differently: " + entryFacts.chains.map(function(c,i){ return '<b style="color:'+CHAIN_PALETTE[i%CHAIN_PALETTE.length]+'">'+esc(c.chain)+"</b>"; }).join(", ") + ".");
+    } catch(err){
+      addMessage("assistant", "Couldn't color by chain  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function setVisualStyle(style, label){
+    if(!need()) return;
+    var loading = addLoadingMessage("Switching to " + label);
+    try{
+      var opts = { visualStyle: style };
+      if(currentPdbId) opts.moleculeId = currentPdbId;
+      await viewerInstance.visual.update(opts, true);
+      pocketModeActive = false;
+      loading.parentElement.remove();
+      addMessage("assistant", "Switched to " + label + " representation.");
+    } catch(err){
+      loading.parentElement.remove();
+      addMessage("assistant", "Couldn't switch representation  -  " + esc(err.message) + ".");
+    }
+  }
+
+  async function toggleWater(show){
+    if(!need()) return;
+    await viewerInstance.visual.visibility({ water: show });
+    addMessage("assistant", show ? "Showing water molecules." : "Hid water molecules.");
+  }
+  async function toggleHet(show){
+    if(!need()) return;
+    await viewerInstance.visual.visibility({ het: show });
+    addMessage("assistant", show ? "Showing ligands / heteroatoms." : "Hid ligands / heteroatoms.");
+  }
+  async function toggleSpin(spin){
+    if(!need()) return;
+    await viewerInstance.visual.toggleSpin(spin, false);
+    addMessage("assistant", spin ? "Spinning the structure  -  say 'stop' to freeze it." : "Stopped spinning.");
+  }
+  async function resetView(){
+    if(!need()) return;
+    await viewerInstance.visual.clearSelection();
+    if(pocketModeActive && currentPdbId){
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
+      pocketModeActive = false;
+    } else {
+      await viewerInstance.visual.reset({ camera: true, theme: true });
+    }
+    await viewerInstance.visual.toggleSpin(false, false);
+    await viewerInstance.visual.visibility({ het: true, water: true, polymer: true });
+    addMessage("assistant", "Reset to the default view.");
+  }
+
+  function answerFacts(text){
+    if(!entryFacts){
+      addMessage("assistant", customDataActive ? "This is an uploaded file, so I don't have catalog facts for it  -  only PDB-loaded structures carry that metadata." : "Load a structure first and I can tell you about it.");
+      return;
+    }
+    var f = entryFacts;
+    if(/resolution/.test(text)){
+      addMessage("assistant", f.resolution ? "Resolution: <b>" + f.resolution.toFixed(2) + " Å</b> (" + esc(f.method) + ")." : "No resolution is recorded (method: " + esc(f.method) + ").");
+    } else if(/organism|species|from what/.test(text)){
+      addMessage("assistant", f.organisms.length ? "Source organism" + (f.organisms.length>1?"s":"") + ": <b>" + esc(f.organisms.join(", ")) + "</b>." : "No organism recorded.");
+    } else if(/method|technique|how was .* (solved|determined)/.test(text)){
+      addMessage("assistant", "Determined by <b>" + esc(f.method) + "</b>" + (f.resolution ? " at " + f.resolution.toFixed(2) + " Å" : "") + ".");
+    } else if(/chain/.test(text)){
+      addMessage("assistant", f.chains.length ? "Chains: <b>" + f.chains.map(function(c){return c.chain+" ("+titleCase(c.name)+")";}).join(", ") + "</b>." : "No polymer chain info available.");
+    } else if(/ligand|inhibitor|drug|bound|compound/.test(text)){
+      addMessage("assistant", f.ligands.length ? "Bound ligands: <b>" + f.ligands.map(function(l){return l.code+"  -  "+titleCase(l.name);}).join("; ") + "</b>." : "No non-water ligands are bound in this entry.");
+    } else {
+      var lig = primaryLigand(f);
+      addMessage("assistant", "<b>" + esc(f.id) + "</b>: " + esc(titleCase(f.title.toLowerCase())) + ". " +
+        (f.resolution ? f.resolution.toFixed(2)+" Å, " : "") + esc(f.method) + ". " +
+        (f.organisms.length ? "From " + esc(f.organisms.join(", ")) + ". " : "") +
+        (lig ? "Bound ligand: " + esc(lig.code) + " (" + esc(titleCase(lig.name)) + ")." : "No bound ligand."));
+    }
+  }
+
+  function showHelp(){
+    addMessage("assistant",
+      "Here's what I can do once a structure is loaded:<br>" +
+      "&bull; <b>'show the binding pocket'</b> / 'show pocket E20'  -  zoom into a ligand's pocket<br>" +
+      "&bull; <b>'highlight residues 50-60'</b> / 'highlight residue 57 chain A'<br>" +
+      "&bull; <b>'Find me Tyr453'</b> / 'Y453'  -  jump to a residue cited in a paper (also works in the search box)<br>" +
+      "&bull; <b>'highlight chain B'</b> / 'color by chain'<br>" +
+      "&bull; <b>'show surface'</b> / 'show cartoon' / 'show ball and stick' / 'show spacefill'<br>" +
+      "&bull; <b>'spin'</b> / 'stop'<br>" +
+      "&bull; <b>'hide water'</b> / 'show water' / 'hide ligand'<br>" +
+      "&bull; <b>'reset'</b>  -  back to the default view<br>" +
+      "&bull; Ask facts: <b>'what's the resolution'</b>, 'what organism is this from', 'what ligands are bound'<br>" +
+      "&bull; To load something new: <b>'load 1CBS'</b> or just type a protein's name"
+    );
+  }
+
+  /* ============================== intent router ============================== */
+  async function runCommand(raw){
+    var text = raw.trim();
+    if(!text) return;
+    addMessage("user", esc(text));
+    var low = text.toLowerCase();
+
+    if(/^\/?help\b|what can you do|^commands?$/.test(low)) return showHelp();
+    if(/^(hi|hello|hey)\b/.test(low) && low.length < 16){
+      addMessage("assistant", "Hi! Load a protein (left panel, or just tell me its name) and ask me to show you around it.");
+      return;
+    }
+    if(/^(load|open)\b/.test(low)){
+      return searchAndLoad(text.replace(/^(load|open)\s+/i, ""));
+    }
+    var dockCmd = parseDockCommand(text);
+    if(dockCmd) return runDockWorkflow(dockCmd.ligand, dockCmd.target);
+    if(/pocket|active site|binding site|where.*bind/.test(low)) return showPocket(text);
+    if(/stop (spin|rotat)|freeze/.test(low)) return toggleSpin(false);
+    if(/\bspin\b|\brotate\b/.test(low)) return toggleSpin(true);
+    if(/molecular.?surface|\bsurface\b/.test(low)) return setVisualStyle("molecular-surface", "surface");
+    if(/\bcartoon\b|\bribbon\b/.test(low)) return setVisualStyle("cartoon", "cartoon");
+    if(/ball.?and.?stick|\bsticks?\b/.test(low)) return setVisualStyle("ball-and-stick", "ball-and-stick");
+    if(/spacefill|space.?fill|\bcpk\b/.test(low)) return setVisualStyle("spacefill", "spacefill");
+    if(/color by chain|colour by chain|color.*chains|rainbow/.test(low)) return colorByChain();
+    if(/hide water|remove water/.test(low)) return toggleWater(false);
+    if(/show water/.test(low)) return toggleWater(true);
+    if(/hide (ligand|hetero)/.test(low)) return toggleHet(false);
+    if(/show (ligand|hetero)/.test(low) && !/pocket/.test(low)) return toggleHet(true);
+    if(/^reset|clear (selection|view)|default view/.test(low)) return resetView();
+    // amino-acid-coded residue reference (e.g. "find Leu 362 on chain R", "find me Tyr453", "Y453") --
+    // checked early and before the chain/facts branches below, both of which would otherwise swallow
+    // this first ("on chain R" alone looks like a chain-highlight or "which chains" facts question).
+    // Gated on a structure already being loaded, so a bare short query before that (which could just as
+    // well be a protein name/gene like "ARG1") still falls through to a normal structure search.
+    if(currentPdbId || customDataActive){
+      var aaRef = parseResidueRange(text);
+      if(aaRef && aaRef.aa) return highlightResidues(text);
+    }
+    if(/chain\s*[a-z0-9]/.test(low) && /highlight|show|color|colour/.test(low) && !/residue/.test(low)) return highlightChain(text);
+    if(/residue/.test(low)) return highlightResidues(text);
+    if(/resolution|organism|species|method|technique|what ligand|inhibitor|bound|how many chain|\bchains?\b|about this|summary|tell me about/.test(low)) return answerFacts(low);
+    if(/molecule designer|design (a |)molecule|open (the |)designer|sketch(er)?/.test(low)) return setDesignerView(true);
+
+    // fallback: treat as a load-by-name/id request
+    var stripped = text.replace(/^(show me|show|display|find|get|search for|search)\s+/i, "");
+    if(stripped.length){ return searchAndLoad(stripped); }
+    addMessage("assistant", "I'm not sure what you mean. Type 'help' to see what I can do.");
+  }
+
+  /* ============================== molecule designer ============================== */
+  var RISK_LABELS = { 0: "unknown", 1: "no", 2: "low", 3: "high" };
+  var RISK_NAMES = ["Mutagenicity", "Tumorigenicity", "Irritating effects", "Reproductive effects"];
+
+  function setDesignerView(showDesigner){
+    proteinLayout.hidden = showDesigner;
+    designerView.hidden = !showDesigner;
+    viewToggleBtn.textContent = showDesigner ? "Protein viewer" : "Molecule designer";
+    if(showDesigner) initMoleculeDesigner();
+  }
+
+  var designerInitPromise = null;
+  function initMoleculeDesigner(){
+    if(designerInitPromise) return designerInitPromise;
+    designerInitPromise = (async function(){
+      try{
+        OCL = await import("https://cdn.jsdelivr.net/npm/openchemlib@9.26.0/dist/openchemlib.min.js");
+        await OCL.Resources.registerFromUrl("https://cdn.jsdelivr.net/npm/openchemlib@9.26.0/dist/resources.json");
+        OCL.registerCustomElement();
+        sketcherEl = document.createElement("openchemlib-editor");
+        sketcherHost.appendChild(sketcherEl);
+        designerViewer = new PDBeMolstarPlugin();
+      } catch(err){
+        sketcherHost.innerHTML = '<div class="empty-card" style="margin:16px;">The molecule designer failed to load: ' + esc(err.message) + '</div>';
+        throw err;
+      }
+    })();
+    return designerInitPromise;
+  }
+
+  function riskPillHtml(level, name){
+    var cls = level === 1 ? "risk-no" : level === 2 ? "risk-low" : level === 3 ? "risk-high" : "risk-unknown";
+    return '<span class="pill ' + cls + '"><span class="dot"></span>' + esc(name) + ': ' + esc(RISK_LABELS[level] || "unknown") + '</span>';
+  }
+
+  async function analyzeSketch(){
+    if(!OCL || !sketcherEl) return;
+    var mol = sketcherEl.getMolecule();
+    if(!mol || mol.getAllAtoms() === 0){
+      designerViewerHint.hidden = false;
+      designerViewerHint.textContent = "Draw a structure first, then click \"Generate 3D & analyze\".";
+      return;
+    }
+    var fragments = mol.getFragments();
+    if(fragments.length > 1){
+      var sizes = fragments.map(function(f){ return f.getAllAtoms(); }).sort(function(a, b){ return b - a; });
+      designerViewerHint.hidden = false;
+      designerViewerHint.textContent = "This sketch is " + fragments.length + " disconnected pieces (" +
+        sizes.join(" + ") + " atoms), not one molecule — that's why a ring looked detached in 3D. " +
+        "Two atoms only bond when they share an actual bond line, not just when they're drawn overlapping. " +
+        "To fuse a ring onto the rest of the structure, pick a ring template and click directly on one of " +
+        "the existing bonds (not empty space); the editor will share that bond and connect the rings.";
+      return;
+    }
+    // Re-idealize the 2D layout from the connectivity (proper bond lengths/angles for each atom's
+    // hybridization) before doing anything else, regardless of how the freehand sketch looked --
+    // this only touches coordinates (verified against the molecule's canonical idcode), never the
+    // connectivity or stereochemistry, so it can only fix geometry, never change the structure.
+    mol.inventCoordinates();
+    sketcherEl.setMolecule(mol);
+    // Captured before any getCompactCopy()/property calls below, in case those have a side effect
+    // on the shared `mol` object that could otherwise change its canonical id out from under us.
+    var refCompound = buildReferenceCompoundIndex()[mol.getIDCode()];
+    analyzeBtn.disabled = true;
+    designerViewerHint.hidden = false;
+    designerViewerHint.textContent = "Generating 3D structure...";
+    try{
+      // Properties computed on the 2D structure (coordinates don't affect these)
+      var propMol = mol.getCompactCopy();
+      var formula = propMol.getMolecularFormula();
+      var props = new OCL.MoleculeProperties(propMol);
+      var dp = new OCL.DruglikenessPredictor();
+      var dScore = dp.assessDruglikeness(propMol);
+      var tp = new OCL.ToxicityPredictor();
+      var risks = [0, 1, 2, 3].map(function(t){ return tp.assessRisk(propMol, t); });
+
+      renderDesignerProps({
+        formula: formula.formula,
+        weight: formula.relativeWeight,
+        logP: props.logP,
+        logS: props.logS,
+        tpsa: props.polarSurfaceArea,
+        hbd: props.donorCount,
+        hba: props.acceptorCount,
+        rotB: props.rotatableBondCount,
+        stereo: props.stereoCenterCount
+      });
+      renderDesignerDruglikeness(dScore);
+      renderDesignerTox(risks);
+
+      if(refCompound){
+        renderDesignerReference(refCompound, { weight: formula.relativeWeight, logP: props.logP, tpsa: props.polarSurfaceArea, hbd: props.donorCount, hba: props.acceptorCount });
+      } else {
+        designerReferenceSection.hidden = true;
+      }
+
+      // 3D conformer generation (separate copy; conformer generation adds explicit hydrogens)
+      var conf3dMol = mol.getCompactCopy();
+      var cg = new OCL.ConformerGenerator(conf3dMol);
+      var conf = cg.getOneConformerAsMolecule(conf3dMol);
+      if(!conf) throw new Error("couldn't generate a 3D conformer for this structure");
+      var sdf = conf.toMolfile() + "$$$$\n";
+      lastDesignedSdf = sdf;
+      lastDesignedHeavyAtoms = propMol.getAllAtoms();
+      var blobUrl = URL.createObjectURL(new Blob([sdf], { type: "text/plain" }));
+
+      await designerViewer.render(designerViewerContainer, {
+        customData: { url: blobUrl, format: "sdf", binary: false },
+        bgColor: { r: 5, g: 7, b: 10 },
+        hideControls: true,
+        hideCanvasControls: ["controlToggle", "controlInfo", "selection", "animation", "trajectory"],
+        visualStyle: "ball-and-stick"
+      });
+      designerViewerHint.hidden = true;
+      designerCompareSection.hidden = !(currentPdbId || customDataActive);
+    } catch(err){
+      designerViewerHint.hidden = false;
+      designerViewerHint.textContent = "Couldn't analyze this structure: " + err.message;
+    } finally {
+      analyzeBtn.disabled = false;
+    }
+  }
+
+  function renderDesignerProps(p){
+    designerPropsList.innerHTML = "";
+    var tiles = [
+      ["Formula", p.formula],
+      ["Mol. weight", p.weight.toFixed(2) + " g/mol"],
+      ["cLogP", p.logP.toFixed(2)],
+      ["LogS", p.logS.toFixed(2)],
+      ["Polar surface", p.tpsa.toFixed(1) + " &Aring;&sup2;"],
+      ["H-bond D/A", p.hbd + " / " + p.hba],
+      ["Rotatable bonds", String(p.rotB)],
+      ["Stereocenters", String(p.stereo)]
+    ];
+    var grid = document.createElement("div");
+    grid.className = "stat-grid";
+    tiles.forEach(function(t){
+      var tile = document.createElement("div");
+      tile.className = "stat-tile";
+      tile.innerHTML = '<div class="k">' + esc(t[0]) + '</div><div class="v">' + t[1] + "</div>";
+      grid.appendChild(tile);
+    });
+    designerPropsList.appendChild(grid);
+    designerPropsSection.hidden = false;
+  }
+
+  function renderDesignerDruglikeness(score){
+    var label = score > 0 ? "Drug-like fragment profile" : "Atypical fragment profile";
+    designerDruglikeness.innerHTML =
+      '<div class="risk-row"><span>' + esc(label) + '</span><span class="v mono">' + score.toFixed(2) + "</span></div>";
+    designerDruglikenessSection.hidden = false;
+  }
+
+  function renderDesignerTox(risks){
+    designerTox.innerHTML = RISK_NAMES.map(function(name, i){
+      return riskPillHtml(risks[i], name);
+    }).join("");
+  }
+
+  function renderDesignerReference(ref, ours){
+    function row(label, oursVal, litVal){
+      return '<div class="risk-row"><span>' + esc(label) + '</span><span class="v mono">' + esc(oursVal) +
+        ' <span style="opacity:.55">(lit. ' + esc(litVal) + ')</span></span></div>';
+    }
+    var html = '<div class="risk-row"><span><b>' + esc(ref.name) + '</b></span><span class="v mono">' +
+      '<a href="https://www.ebi.ac.uk/chembl/explore/compound/' + esc(ref.chemblId) + '" target="_blank" rel="noopener">' +
+      esc(ref.chemblId) + '</a></span></div>';
+    html += row("Mol. weight", ours.weight.toFixed(2), ref.lit.mw.toFixed(2) + " g/mol");
+    html += row("cLogP / ALogP", ours.logP.toFixed(2), ref.lit.logP.toFixed(2));
+    html += row("Polar surface", ours.tpsa.toFixed(1), ref.lit.psa.toFixed(1) + " Å²");
+    html += row("H-bond D / A", ours.hbd + " / " + ours.hba, ref.lit.hbd + " / " + ref.lit.hba);
+    html += '<div class="hint" style="margin-top:7px;"><b>Mechanism (ChEMBL):</b> ' + ref.mechanism + '</div>';
+    if(ref.potency){
+      html += '<div class="hint" style="margin-top:5px;"><b>Known potency:</b> ' + ref.potency + '</div>';
+    }
+    html += '<div class="hint" style="margin-top:7px;">This exact structure matches a known compound, so the "lit." values above are real measurements/calculations from the ChEMBL database, not a prediction &mdash; shown to sanity-check the OpenChemLib heuristic above against ground truth. A novel design you sketch yourself won\'t match anything here.</div>';
+    designerReference.innerHTML = html;
+    designerReferenceSection.hidden = false;
+  }
+
+  async function compareInProteinView(){
+    if(!lastDesignedSdf || !viewerInstance) return;
+    var blobUrl = URL.createObjectURL(new Blob([lastDesignedSdf], { type: "text/plain" }));
+    try{
+      await viewerInstance.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false } }, false);
+      setDesignerView(false);
+      addMessage("assistant", "Added the designed molecule to the scene alongside the structure, for a rough size/shape comparison. It is just placed in the scene, not docked or aligned to the binding pocket &mdash; rotate around to compare by eye.");
+    } catch(err){
+      addMessage("assistant", "Couldn't add the molecule to the protein view: " + esc(err.message));
+    }
+  }
+
+  async function dockIntoPocket(){
+    if(!lastDesignedSdf) return;
+    if(!currentPdbId || customDataActive){
+      dockStatus.textContent = "Docking needs a protein loaded by PDB ID (not an uploaded file) with a bound ligand to center the search on.";
+      return;
+    }
+    var lig = primaryLigand(entryFacts);
+    if(!lig){
+      dockStatus.textContent = "This structure has no bound ligand to center the search box on.";
+      return;
+    }
+    dockBtn.disabled = true;
+    dockResults.innerHTML = "";
+    dockStatus.textContent = "Docking with AutoDock Vina against the " + lig.code + " pocket... this can take 30-90 seconds.";
+    try{
+      var res = await fetch("/api/dock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pdbId: currentPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf })
+      });
+      var data = await res.json();
+      if(!res.ok) throw new Error(data.error || ("request failed (" + res.status + ")"));
+
+      dockStatus.textContent = "Docked in " + data.elapsedSeconds + "s against the " + esc(lig.code) + " pocket.";
+      dockResults.innerHTML = data.poses.map(function(p){
+        return '<div class="risk-row"><span>Pose ' + p.rank + '</span><span class="v mono">' + p.affinity.toFixed(2) + ' kcal/mol</span></div>';
+      }).join("");
+
+      lastDockedPosePdb = data.bestPosePdb;
+      lastDockedComplexPdb = data.complexPdb;
+      lastDockedForPdbId = currentPdbId;
+      var blobUrl = URL.createObjectURL(new Blob([data.bestPosePdb], { type: "text/plain" }));
+      await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
+      setDesignerView(false);
+
+      var best = data.poses[0];
+      var le = (lastDesignedHeavyAtoms && lastDesignedHeavyAtoms > 0) ? (-best.affinity / lastDesignedHeavyAtoms) : null;
+      var poseRows = data.poses.map(function(p){
+        return '<div class="risk-row"><span>Pose ' + p.rank + '</span><span class="v mono">' + p.affinity.toFixed(2) + ' kcal/mol</span></div>';
+      }).join("");
+      var statRows = '<div class="risk-row"><span>Best affinity (Vina score)</span><span class="v mono">' + best.affinity.toFixed(2) + ' kcal/mol</span></div>';
+      if(le !== null){
+        statRows += '<div class="risk-row"><span>Ligand efficiency</span><span class="v mono">' + le.toFixed(2) + ' kcal/mol per heavy atom</span></div>';
+      }
+      if(data.nativeLigandAffinity !== null && data.nativeLigandAffinity !== undefined){
+        var delta = best.affinity - data.nativeLigandAffinity;
+        statRows += '<div class="risk-row"><span>' + esc(lig.code) + ' (native ligand) scored the same way</span><span class="v mono">' + data.nativeLigandAffinity.toFixed(2) + ' kcal/mol</span></div>';
+        statRows += '<div class="risk-row"><span>Difference vs. native ligand</span><span class="v mono">' + (delta > 0 ? "+" : "") + delta.toFixed(2) + ' kcal/mol</span></div>';
+      }
+      var lit = data.nativeLigandLiterature;
+      var litHtml = "";
+      if(lit && lit.activities && lit.activities.length){
+        var topAct = lit.activities[0];
+        statRows += '<div class="risk-row"><span>' + esc(lig.code) + ' real literature potency</span><span class="v mono">' +
+          esc(topAct.type) + ' = ' + esc(topAct.value) + ' ' + esc(topAct.units) + '</span></div>';
+        litHtml = '<div class="hint" style="margin-top:7px;">Real measurement, not a prediction: <a href="https://www.ebi.ac.uk/chembl/explore/compound/' +
+          esc(lit.chemblId) + '" target="_blank" rel="noopener">' + esc(lit.chemblId) + '</a> (ChEMBL) against <b>' + esc(topAct.target || "an unspecified target") + '</b>' +
+          (topAct.organism ? " in " + esc(topAct.organism) : "") + (topAct.year ? ", " + esc(topAct.year) : "") +
+          '. Worth checking that target/organism actually matches this structure before treating it as directly comparable &mdash; ChEMBL often only has data from a related assay, not this exact protein.</div>';
+      }
+      var msg = "Docked the designed molecule into the <b>" + esc(lig.code) + "</b> pocket with AutoDock Vina.<br>" + statRows +
+        "<div class=\"hint\" style=\"margin-top:7px;\">More negative Vina scores predict a tighter fit; ligand efficiency (score per heavy atom) lets you compare molecules of different sizes on equal footing" +
+        (data.nativeLigandAffinity !== null && data.nativeLigandAffinity !== undefined ? "; the native-ligand row re-scores that structure's own co-crystallized drug with the identical scoring function and grid, as a like-for-like reference point" : "") +
+        ". All of this is a Vina docking score, not a validated binding affinity (Ki/IC50) &mdash; useful for ranking your own designs against each other and against the native ligand, not for absolute potency claims.</div>" + litHtml;
+      addMessage("assistant", msg);
+    } catch(err){
+      dockStatus.textContent = "Docking failed: " + err.message;
+      // The designer pane (where dockStatus lives) is never shown when this runs from the clean
+      // landing-screen flow -- without this, a failure here would leave the user looking at the
+      // last-loaded structure with silence, no visible error anywhere.
+      setDesignerView(false);
+      addMessage("assistant", "Docking failed &mdash; " + esc(err.message) + ".");
+    } finally {
+      dockBtn.disabled = false;
+    }
+  }
+
+  /* ============================== natural-language dock command ============================== */
+  // Parses compound requests like "dock LSD in the 5-HT2A receptor" into a ligand name + target name.
+  function parseDockCommand(text){
+    var m = text.match(/\bdock\b\s+(?:me\s+)?(.+?)\s+(?:in|into|on|against|with)\s+(?:the\s+)?(.+)$/i);
+    if(!m) return null;
+    var ligand = m[1].trim(), target = m[2].trim();
+    if(!ligand || !target) return null;
+    return { ligand: ligand, target: target };
+  }
+
+  var ligandNameIndex = null; // { [lowercase name]: smiles } -- built from the same small reference
+  function buildLigandNameIndex(){                                // set used for the designer presets.
+    if(ligandNameIndex) return ligandNameIndex;
+    ligandNameIndex = {};
+    Object.keys(REFERENCE_COMPOUNDS_BY_SMILES).forEach(function(smiles){
+      var name = REFERENCE_COMPOUNDS_BY_SMILES[smiles].name.toLowerCase();
+      ligandNameIndex[name] = smiles;
+      var bare = name.replace(/\s*\([^)]*\)\s*/g, "").trim(); // "LSD (lysergide)" -> also index "lsd"
+      if(bare) ligandNameIndex[bare] = smiles;
+    });
+    return ligandNameIndex;
+  }
+
+  async function resolveLigandSmiles(name){
+    var key = name.trim().toLowerCase();
+    var local = buildLigandNameIndex()[key];
+    if(local) return local;
+    // Not one of our built-in examples -- fall back to PubChem's free public name lookup (no API key,
+    // same kind of public REST service this app already uses for RCSB/ChEMBL data).
+    try{
+      var data = await fetchJSON("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(name) + "/property/CanonicalSMILES/JSON");
+      var props = data && data.PropertyTable && data.PropertyTable.Properties;
+      return (props && props[0] && props[0].CanonicalSMILES) || null;
+    } catch(err){
+      return null;
+    }
+  }
+
+  async function runDockWorkflow(ligandName, targetName, onStatus){
+    function status(text){ if(onStatus) onStatus(text); }
+    addMessage("assistant", "On it &mdash; finding the <b>" + esc(targetName) + "</b>, pulling up <b>" + esc(ligandName) +
+      "</b>, and docking them together. This can take 30-90 seconds.");
+    status("Finding the " + targetName + "...");
+    await searchAndLoad(targetName);
+    if(!currentPdbId){
+      addMessage("assistant", "I couldn't find a structure for '" + esc(targetName) + "', so I can't dock " + esc(ligandName) + " yet. Try loading a specific PDB ID instead.");
+      return;
+    }
+    if(!primaryLigand(entryFacts)){
+      addMessage("assistant", "<b>" + esc(entryFacts.id) + "</b> doesn't have a bound ligand for Vina to center its search on, so I can't dock into it automatically. Try a different structure of the same target, co-crystallized with a ligand.");
+      return;
+    }
+    status("Looking up " + ligandName + "...");
+    var loading = addLoadingMessage("Looking up " + ligandName);
+    var smiles = await resolveLigandSmiles(ligandName);
+    loading.parentElement.remove();
+    if(!smiles){
+      addMessage("assistant", "I couldn't find a structure for '" + esc(ligandName) + "'. Try sketching it yourself in the Molecule Designer instead.");
+      return;
+    }
+    // Runs the designer pipeline on the (currently invisible, if called from the landing screen)
+    // app -- the caller keeps its own loading UI up front until this whole function resolves, so none
+    // of these intermediate view switches are ever seen; only the final docked result is revealed.
+    setDesignerView(true);
+    try{
+      await initMoleculeDesigner();
+    } catch(err){
+      addMessage("assistant", "The molecule designer failed to start, so I can't dock " + esc(ligandName) + " automatically.");
+      return;
+    }
+    sketcherEl.setMolecule(OCL.Molecule.fromSmiles(smiles));
+    status("Generating a 3D structure for " + ligandName + "...");
+    await analyzeSketch();
+    if(!lastDesignedSdf){
+      addMessage("assistant", "Couldn't generate a 3D structure for " + esc(ligandName) + ".");
+      return;
+    }
+    status("Docking with AutoDock Vina&hellip; this can take 30-90 seconds.");
+    await dockIntoPocket(); // on success this switches back to the protein viewer and posts the results
+  }
+
+  /* ============================== landing (clean start screen) ============================== */
+  var appRevealed = false;
+  function revealApp(){
+    if(appRevealed) return;
+    appRevealed = true;
+    landing.classList.add("landing-hidden");
+    appRoot.classList.remove("app-pending");
+    addMessage("assistant",
+      "Ask me things like <i>'show the binding pocket'</i> or <i>'highlight residues 200-210'</i> once a structure is loaded " +
+      "&mdash; or load a different one anytime on the left."
+    );
+  }
+
+  function setLandingStatus(text){ landingStatus.innerHTML = text; }
+
+  async function handleLandingQuery(raw){
+    var text = raw.trim();
+    if(!text) return;
+    landing.classList.add("is-working");
+    setLandingStatus("Working on it...");
+    var dockCmd = parseDockCommand(text);
+    try{
+      if(dockCmd){
+        await runDockWorkflow(dockCmd.ligand, dockCmd.target, setLandingStatus);
+      } else {
+        // Strip a leading verb like "load"/"show me" if present, same as the chat router does --
+        // otherwise e.g. clicking the "Load acetylcholinesterase" example searches for that literal
+        // phrase instead of just the protein name.
+        var query = text.replace(/^(load|open|show me|show|display|find|get|search for|search)\s+/i, "");
+        setLandingStatus("Searching for ‘" + esc(query) + "’...");
+        await searchAndLoad(query);
+      }
+    } catch(err){
+      // fall through to reveal regardless -- any error message is already posted to chat by now
+    }
+    revealApp();
+  }
+
+  /* ============================== wiring ============================== */
+  chatForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = chatInput.value;
+    chatInput.value = "";
+    chatInput.style.height = "40px";
+    runCommand(v);
+  });
+  chatInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); chatForm.requestSubmit(); }
+  });
+  chatInput.addEventListener("input", function(){
+    chatInput.style.height = "40px";
+    chatInput.style.height = Math.min(120, chatInput.scrollHeight) + "px";
+  });
+
+  function runSearchBoxQuery(raw){
+    var query = raw.trim();
+    if(!query) return;
+    var dockCmd = parseDockCommand(query);
+    if(dockCmd){ addMessage("user", esc(query)); runDockWorkflow(dockCmd.ligand, dockCmd.target); return; }
+    // Same search box doubles as a residue finder once a structure is loaded, e.g. "Find me Tyr453"
+    // or just "Tyr453" / "Y453" -- jumps to and highlights that residue instead of searching for a
+    // new structure. Before any structure is loaded, a short query like this is far more likely to be
+    // a protein name/gene (e.g. "ARG1"), so it's left to the normal structure search in that case.
+    if(currentPdbId || customDataActive){
+      var aaRef = parseResidueRange(query);
+      if(aaRef && aaRef.aa){ addMessage("user", esc(query)); highlightResidues(query); return; }
+    }
+    searchAndLoad(query);
+  }
+  searchBtn.addEventListener("click", function(){ runSearchBoxQuery(searchInput.value); searchInput.value = ""; });
+  searchInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); runSearchBoxQuery(searchInput.value); searchInput.value = ""; }
+  });
+
+  uploadBtn.addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    if(fileInput.files && fileInput.files[0]) loadFromFile(fileInput.files[0]);
+    fileInput.value = "";
+  });
+
+  var QUICK_ACTIONS = [
+    ["Show pocket", "show the binding pocket"],
+    ["Highlight chain A", "highlight chain A"],
+    ["Color by chain", "color by chain"],
+    ["Surface", "show surface"],
+    ["Cartoon", "show cartoon"],
+    ["Spin", "spin"],
+    ["Stop", "stop"],
+    ["Hide water", "hide water"],
+    ["Reset view", "reset"]
+  ];
+  QUICK_ACTIONS.forEach(function(qa){
+    var chip = document.createElement("button");
+    chip.type = "button"; chip.className = "chip"; chip.textContent = qa[0];
+    chip.addEventListener("click", function(){ runCommand(qa[1]); });
+    quickActions.appendChild(chip);
+  });
+
+  viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
+  railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
+  historyToggleBtn.addEventListener("click", function(){ chatPane.classList.toggle("history-open"); });
+  analyzeBtn.addEventListener("click", function(){ analyzeSketch(); });
+  clearSketchBtn.addEventListener("click", function(){
+    if(sketcherEl) sketcherEl.clearAll();
+    designerPropsSection.hidden = true;
+    designerDruglikenessSection.hidden = true;
+    designerReferenceSection.hidden = true;
+    designerCompareSection.hidden = true;
+    lastDesignedSdf = null;
+    designerViewerHint.hidden = false;
+    designerViewerHint.textContent = "Sketch a structure, then click \"Generate 3D & analyze\".";
+  });
+  cleanSketchBtn.addEventListener("click", function(){
+    if(!sketcherEl) return;
+    var mol = sketcherEl.getMolecule();
+    if(!mol || mol.getAllAtoms() === 0) return;
+    mol.inventCoordinates();
+    sketcherEl.setMolecule(mol);
+  });
+  exampleSelect.addEventListener("change", async function(){
+    var smiles = exampleSelect.value;
+    if(!smiles) return;
+    await initMoleculeDesigner();
+    sketcherEl.setMolecule(OCL.Molecule.fromSmiles(smiles));
+    exampleSelect.value = "";
+  });
+  compareInProteinBtn.addEventListener("click", function(){ compareInProteinView(); });
+  dockBtn.addEventListener("click", function(){ dockIntoPocket(); });
+
+  mobileTabs.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-tab]");
+    if(!btn) return;
+    var tab = btn.dataset.tab;
+    Array.prototype.forEach.call(mobileTabs.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b===btn ? "true":"false"); });
+    railPane.classList.toggle("tab-hidden", tab !== "rail");
+    chatPane.classList.toggle("tab-hidden", tab !== "chat");
+  });
+
+  /* ============================== landing wiring ============================== */
+  landingForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = landingInput.value;
+    landingInput.value = "";
+    handleLandingQuery(v);
+  });
+  landingChips.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-q]");
+    if(!btn) return;
+    handleLandingQuery(btn.dataset.q);
+  });
+
+  /* ============================== boot ============================== */
+  try{
+    initViewer();
+  } catch(e){
+    addMessage("assistant", "The 3D viewer failed to start: " + esc(e.message));
+  }
+})();
+</script>
+</body>
+</html>
