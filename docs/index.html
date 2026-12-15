@@ -998,7 +998,12 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     });
     var contentType = res.headers.get("content-type") || "";
     if(contentType.indexOf("json") === -1){
-      throw new Error("docking isn't available in this hosted demo -- it needs the local Python/Vina backend. Clone the repo and run it locally to try this");
+      // Marked distinctly (not just a message string to pattern-match on) so callers can show this
+      // as "this is how the hosted demo works", not as a real failure -- it's the expected, by-design
+      // outcome of clicking Dock on a static host with no Python/Vina backend behind it, every time.
+      var noBackendErr = new Error("docking needs the local Python/Vina backend, which this hosted demo doesn't have");
+      noBackendErr.noBackend = true;
+      throw noBackendErr;
     }
     if(!res.ok){
       // Only reachable for a pre-dock validation failure -- server.py only starts streaming once the
@@ -1026,6 +1031,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     }
     if(!final) throw new Error("docking stream ended without a result");
     return final;
+  }
+
+  // Shared by every call site that can hit postDockRequest's noBackend error -- this is the
+  // expected, by-design result of clicking Dock on the static GitHub Pages demo (no Python/Vina
+  // backend behind it), not a real failure, so it gets its own one-time explanation rather than
+  // being folded into whatever generic "X failed" framing that call site would otherwise use.
+  function addNoBackendMessage(){
+    addMessage("assistant", "This hosted demo can't run AutoDock Vina itself &mdash; it's a static site with no Python backend behind it. Searching structures, sketching molecules, and checking drug-likeness all still work here. To try real docking, clone the repo and run the local server: <a href=\"https://github.com/ishaan2005-hue/protein-bench\" target=\"_blank\" rel=\"noopener\">github.com/ishaan2005-hue/protein-bench</a>.");
   }
 
   // Live per-stage progress log shown in the designer pane while a dock is in flight -- the
@@ -2222,12 +2235,20 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       addMessage("assistant", msg);
     } catch(err){
       dockConsoleClear();
-      dockStatus.textContent = "Docking failed: " + err.message;
       // The designer pane (where dockStatus lives) is never shown when this runs from the clean
       // landing-screen flow -- without this, a failure here would leave the user looking at the
       // last-loaded structure with silence, no visible error anywhere.
       setDesignerView(false, silent);
-      addMessage("assistant", "Docking failed &mdash; " + esc(err.message) + ".");
+      if(err.noBackend){
+        // Not a failure -- this is the expected, by-design result of clicking Dock on the static
+        // GitHub Pages demo, which has no Python/Vina backend behind it. Framing this as "Docking
+        // failed" (like a real bug) every single time would be actively misleading.
+        dockStatus.textContent = "Docking needs the local backend -- see the note below.";
+        addNoBackendMessage();
+      } else {
+        dockStatus.textContent = "Docking failed: " + err.message;
+        addMessage("assistant", "Docking failed &mdash; " + esc(err.message) + ".");
+      }
     } finally {
       dockBtn.disabled = false;
     }
@@ -2422,6 +2443,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         });
       } catch(err){
         loading.parentElement.remove();
+        if(err.noBackend){
+          // Every remaining candidate would fail exactly the same way -- stop here instead of
+          // working through the rest of the list just to repeat the same one-line explanation N
+          // times over, and show it once as what it is (expected, not a string of failed docks).
+          setDesignerView(false, true);
+          addNoBackendMessage();
+          return;
+        }
         results.push({ name: name, error: err.message });
       }
     }
