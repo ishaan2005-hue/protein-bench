@@ -1879,6 +1879,13 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // ever switching the user's visible viewport to it -- used by the chat/search/landing dock
   // workflow, which the user triggered without asking to see the sketcher at all.
   function setDesignerView(showDesigner, silent){
+    // The pocket-focus depth-of-field effect is a real per-frame render cost (a screen-space blur
+    // pass), not just a visual flag -- left on while the protein viewer is hidden behind the
+    // designer, it keeps costing that every frame for a view nobody's looking at, and was still on
+    // (now blurring the whole structure, not just a pocket) if the user came back without an action
+    // that explicitly resets it. Only pocketModeActive gates whether the structure itself needs
+    // restoring (see restoreFullStructure) -- this just turns the effect off, which is always safe.
+    if(showDesigner) setPocketFocus(false);
     if(silent){
       designerView.hidden = false;
       designerView.classList.toggle("designer-offscreen", showDesigner);
