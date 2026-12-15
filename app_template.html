@@ -207,6 +207,69 @@ input[type="text"]:focus, textarea:focus{
 .stat-tile .k{ font-size:10.5px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.06em; }
 .stat-tile .v{ font-family:var(--font-mono); font-size:13.5px; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
+/* drug-likeness radar: a quick "shape" of the molecule against Lipinski/Veber guideline limits,
+   sitting above the precise stat-tile numbers rather than replacing them -- the exact values still
+   matter for real medchem use, the radar is just a faster first read. */
+.props-radar{ display:flex; justify-content:center; padding:4px 0 10px; }
+.props-radar svg{ width:100%; max-width:230px; height:auto; overflow:visible; }
+.props-radar .radar-grid{ fill:none; stroke:var(--border); stroke-width:1; }
+.props-radar .radar-guideline{ fill:none; stroke:var(--fg-muted); stroke-width:1; stroke-dasharray:2.5 3; opacity:.8; }
+.props-radar .radar-shape{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.6; stroke-linejoin:round; }
+.props-radar .radar-label{ font-size:8.5px; font-family:var(--font-body); fill:var(--fg-muted); }
+
+/* command palette: Cmd/Ctrl+K quick-launcher. Typed text that matches no fixed command runs as a
+   chat command instead (same NLP engine chat already uses), so this never needs its own parser. */
+.palette-overlay{
+  position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center;
+  padding-top:14vh; background:rgba(5,6,8,.5);
+}
+html[data-theme="light"] .palette-overlay{ background:rgba(60,55,45,.18); }
+.palette-overlay[hidden]{ display:none; }
+.palette{
+  width:min(560px, calc(100% - 32px)); max-height:min(60vh, 460px); display:flex; flex-direction:column;
+  background:var(--surface-glass); backdrop-filter:blur(18px) saturate(1.15); -webkit-backdrop-filter:blur(18px) saturate(1.15);
+  border:1px solid var(--border); border-radius:var(--radius-panel);
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.5);
+  animation:fade-in-up .18s var(--ease-out) both;
+  overflow:hidden;
+}
+.palette-input-row{
+  display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border);
+  color:var(--fg-muted); flex:none;
+}
+#paletteInput{
+  flex:1; border:none; background:transparent; outline:none; color:var(--fg);
+  font-family:var(--font-body); font-size:15px; min-width:0;
+}
+#paletteInput::placeholder{ color:var(--fg-muted); }
+.palette-input-row kbd{
+  font-family:var(--font-mono); font-size:10.5px; color:var(--fg-muted); border:1px solid var(--border);
+  border-radius:5px; padding:2px 5px; flex:none;
+}
+.palette-list{ overflow-y:auto; padding:6px; }
+.palette-item{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px 10px; border-radius:var(--radius-control); cursor:pointer; color:var(--fg);
+}
+.palette-item .pi-label{ font-size:13.5px; }
+.palette-item .pi-hint{ font-size:11.5px; color:var(--fg-muted); font-family:var(--font-mono); }
+.palette-item.active{ background:var(--accent-soft); color:var(--accent); }
+.palette-item.active .pi-hint{ color:var(--accent); opacity:.8; }
+.palette-empty{ padding:16px 10px; color:var(--fg-muted); font-size:13px; text-align:center; }
+@media (prefers-reduced-motion:reduce){ .palette{ animation:none; } }
+
+/* live docking console: real per-stage progress from the server (fetch/parse structure, prep
+   receptor+ligand, compute grid, run Vina, parse poses, score, literature lookup) instead of one
+   static "this can take 30-90 seconds" line for the whole wait. */
+.dock-console{
+  margin-top:9px; max-height:112px; overflow-y:auto; border:1px solid var(--border);
+  border-radius:var(--radius-control); background:var(--surface-2); padding:7px 10px;
+  font-family:var(--font-mono); font-size:11px; line-height:1.7;
+}
+.dock-console[hidden]{ display:none; }
+.dock-console-line{ color:var(--fg-muted); opacity:.55; white-space:pre-wrap; }
+.dock-console-line.current{ color:var(--accent); opacity:1; display:flex; align-items:center; gap:7px; }
+
 .pill-row{ display:flex; flex-wrap:wrap; gap:7px; }
 .pill{
   display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:500;
@@ -537,6 +600,9 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     <span class="status-dot" aria-hidden="true"></span>
     <div class="current-entry" id="currentEntry">no structure loaded</div>
     <div class="topbar-spacer"></div>
+    <button class="theme-toggle" id="paletteTriggerBtn" type="button" aria-label="Open command palette" title="Command palette (&#8984;K / Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    </button>
     <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Switch to light theme" title="Switch to light theme">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
@@ -678,10 +744,22 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
             </div>
           </div>
           <div id="dockStatus" class="hint" style="margin-top:9px;"></div>
+          <div id="dockConsole" class="dock-console" hidden></div>
           <div id="dockResults"></div>
         </section>
       </div>
     </aside>
+  </div>
+</div>
+
+<div class="palette-overlay" id="paletteOverlay" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-input-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="paletteInput" placeholder="Type a command, or load/dock anything by name..." autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="palette-list" id="paletteList"></div>
   </div>
 </div>
 
@@ -718,6 +796,49 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   function syncViewerBg(){
     if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(currentViewerBg());
     if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(currentViewerBg());
+  }
+
+  // Real depth-of-field via Mol*'s own postprocessing pass (not a CSS filter) -- "center:
+  // camera-target" + a small "inFocus" keeps a tight sharp zone right at whatever the camera is
+  // currently looking at, with "blurSpread" near its max for a soft, gradual (not mushy) falloff
+  // into the rest of the scene. Switched on only while a pocket/pose is the whole point of the
+  // view, and off again for the full structure, where it would just obscure real geometry.
+  // inFocus must stay 0: it isn't relative to scene scale the way blurSpread/PPM are, so any
+  // nonzero value that happens to look right at one camera distance can blow up into a solid-black
+  // frame at another (confirmed empirically -- 2 looked great close up, fully black on a larger
+  // multi-chain complex). 0 (focus exactly at whatever the camera is already centered on) plus
+  // blurSpread near its max is what stays robust across very different structure sizes.
+  var POCKET_DOF_PARAMS = { blurSize: 24, blurSpread: 10, inFocus: 0, PPM: 20, center: "camera-target", mode: "sphere-directional" };
+  // visual.update()'s own promise can resolve before the reload has actually finished settling
+  // internally -- selecting a loci or focusing the camera right after it can otherwise land on
+  // stale data (e.g. the previous structure's extent), landing the camera at the origin instead.
+  function waitForLoadSettle(){
+    return new Promise(function(resolve){
+      var done = false;
+      var sub = viewerInstance.events.loadComplete.subscribe(function onSettle(){
+        if(done) return; done = true;
+        if(sub && sub.unsubscribe) sub.unsubscribe();
+        resolve();
+      });
+      setTimeout(function(){
+        if(done) return; done = true;
+        if(sub && sub.unsubscribe) sub.unsubscribe();
+        resolve();
+      }, 1200);
+    });
+  }
+  async function setPocketFocus(active){
+    if(!viewerInstance || !viewerInstance.plugin || !viewerInstance.plugin.canvas3d) return;
+    try{
+      // The camera pan/zoom to the new focus target is itself a short animated transition; enabling
+      // DOF (which reads the live camera-to-target distance every frame) while that's still
+      // mid-flight can momentarily hand it a nonsensical distance and render a solid black frame.
+      // Letting the transition settle first avoids that -- confirmed empirically, not documented.
+      if(active) await new Promise(function(r){ setTimeout(r, 350); });
+      viewerInstance.plugin.canvas3d.setProps({ postprocessing: { dof: active
+        ? { name: "on", params: POCKET_DOF_PARAMS }
+        : { name: "off", params: {} } } });
+    }catch(e){ /* non-critical visual flourish -- never let this break a load/dock/reset flow */ }
   }
 
   // Standard amino acid one-/three-letter codes, for parsing residue references like "Tyr453" or
@@ -820,6 +941,8 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   var proteinLayout = $("proteinLayout"), designerView = $("designerView"), viewToggleBtn = $("viewToggleBtn");
   var railToggleBtn = $("railToggleBtn");
   var themeToggleBtn = $("themeToggleBtn");
+  var paletteTriggerBtn = $("paletteTriggerBtn");
+  var paletteOverlay = $("paletteOverlay"), paletteInput = $("paletteInput"), paletteList = $("paletteList");
   var exampleSelect = $("exampleSelect"), clearSketchBtn = $("clearSketchBtn"), cleanSketchBtn = $("cleanSketchBtn"), analyzeBtn = $("analyzeBtn");
   var sketcherHost = $("sketcherHost");
   var designerViewerContainer = $("designerViewerContainer"), designerViewerHint = $("designerViewerHint");
@@ -828,7 +951,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   var designerTox = $("designerTox");
   var designerReferenceSection = $("designerReferenceSection"), designerReference = $("designerReference");
   var designerCompareSection = $("designerCompareSection"), compareInProteinBtn = $("compareInProteinBtn");
-  var dockBtn = $("dockBtn"), dockStatus = $("dockStatus"), dockResults = $("dockResults");
+  var dockBtn = $("dockBtn"), dockStatus = $("dockStatus"), dockResults = $("dockResults"), dockConsole = $("dockConsole");
   var landing = $("landing"), landingForm = $("landingForm"), landingInput = $("landingInput"), landingChips = $("landingChips");
   var landingWorking = $("landingWorking"), landingStatus = $("landingStatus");
   var appRoot = document.querySelector(".app");
@@ -848,7 +971,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // -- it comes back as a non-JSON error page (the exact status varies by host), and res.json() on
   // that throws an ugly "Unexpected token '<'" instead of a message anyone would want to read. The
   // real signal that no backend answered is the missing JSON body, not any particular status code.
-  async function postDockRequest(payload){
+  //
+  // The real response body (once the request itself has been validated) is newline-delimited JSON:
+  // zero or more {"type":"progress","message":...} lines streamed live as server.py's dock() moves
+  // through its stages, then exactly one {"type":"done"|"error",...} line with the real result --
+  // read incrementally so onProgress can reflect live stage updates instead of staying silent for
+  // the entire 30-90s Vina call. "application/x-ndjson" still contains the substring "json", so the
+  // no-backend check above doesn't need to change for it.
+  async function postDockRequest(payload, onProgress){
     var res = await fetch("/api/dock", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -858,10 +988,52 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     if(contentType.indexOf("json") === -1){
       throw new Error("docking isn't available in this hosted demo -- it needs the local Python/Vina backend. Clone the repo and run it locally to try this");
     }
-    var data = await res.json();
-    if(!res.ok) throw new Error(data.error || ("request failed (" + res.status + ")"));
-    return data;
+    if(!res.ok){
+      // Only reachable for a pre-dock validation failure -- server.py only starts streaming once the
+      // request body itself has checked out, so a real HTTP error status still means a plain JSON
+      // error object here, exactly as before.
+      var errData = await res.json();
+      throw new Error(errData.error || ("request failed (" + res.status + ")"));
+    }
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buf = "", final = null;
+    while(true){
+      var chunk = await reader.read();
+      if(chunk.done) break;
+      buf += decoder.decode(chunk.value, { stream: true });
+      var lines = buf.split("\n");
+      buf = lines.pop();
+      for(var i = 0; i < lines.length; i++){
+        if(!lines[i]) continue;
+        var evt = JSON.parse(lines[i]);
+        if(evt.type === "progress"){ if(onProgress) onProgress(evt.message); }
+        else if(evt.type === "done"){ final = evt.payload; }
+        else if(evt.type === "error"){ throw new Error(evt.message); }
+      }
+    }
+    if(!final) throw new Error("docking stream ended without a result");
+    return final;
   }
+
+  // Live per-stage progress log shown in the designer pane while a dock is in flight -- the
+  // in-progress lines fade once superseded, the newest one accented, so the pocket this is docking
+  // against doesn't feel like a frozen spinner for up to 90 seconds.
+  var dockConsoleLines = [];
+  function dockConsoleRender(){
+    if(!dockConsoleLines.length){ dockConsole.hidden = true; dockConsole.innerHTML = ""; return; }
+    dockConsole.hidden = false;
+    dockConsole.innerHTML = dockConsoleLines.map(function(line, i){
+      var isLast = i === dockConsoleLines.length - 1;
+      return '<div class="dock-console-line' + (isLast ? ' current' : '') + '">' +
+        (isLast ? '<span class="loading-dot"><span></span><span></span><span></span></span>' : '') +
+        esc(line) + '</div>';
+    }).join("");
+    dockConsole.scrollTop = dockConsole.scrollHeight;
+  }
+  function dockConsoleReset(firstLine){ dockConsoleLines = firstLine ? [firstLine] : []; dockConsoleRender(); }
+  function dockConsolePush(line){ dockConsoleLines.push(line); dockConsoleRender(); }
+  function dockConsoleClear(){ dockConsoleLines = []; dockConsoleRender(); }
 
   // Best-effort local-LLM assist (via Ollama, proxied through server.py's /api/llm-route so no
   // extra CORS setup is needed): asks a small local model to rewrite free-form phrasing the
@@ -1229,6 +1401,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       currentPdbId = id;
       entryFacts = facts;
       pocketModeActive = false;
+      setPocketFocus(false);
       customDataActive = false;
       if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null; }
       renderFacts(facts);
@@ -1299,6 +1472,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       entryFacts = null;
       customDataActive = true;
       pocketModeActive = false;
+      setPocketFocus(false);
       lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null;
       currentEntry.innerHTML = '<b>' + esc(file.name) + '</b> &middot; local file';
       factsSection.hidden = true; ligandSection.hidden = true; chainSection.hidden = true;
@@ -1381,21 +1555,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, visualStyle: "cartoon" }, true);
         syncViewerBg();
         pocketModeActive = true;
-        // visual.update()'s own promise can resolve before the reload has actually finished
-        // settling internally; selecting a loci right after it can otherwise land on stale data.
-        await new Promise(function(resolve){
-          var done = false;
-          var sub = viewerInstance.events.loadComplete.subscribe(function onPocketLoad(){
-            if(done) return; done = true;
-            if(sub && sub.unsubscribe) sub.unsubscribe();
-            resolve();
-          });
-          setTimeout(function(){
-            if(done) return; done = true;
-            if(sub && sub.unsubscribe) sub.unsubscribe();
-            resolve();
-          }, 1200);
-        });
+        await waitForLoadSettle();
         try {
           var dockedLoci = viewerInstance.getLociForParams([{ auth_asym_id: poseChain }]);
           await viewerInstance.plugin.managers.structure.focus.setFromLoci(dockedLoci);
@@ -1410,6 +1570,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         loading.parentElement.remove();
         addMessage("assistant", "Here's the binding pocket around <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ")  -  residues within 5 Å, with hydrogen bonds shown as dashed lines.");
       }
+      setPocketFocus(true);
     } catch(err){
       loading.parentElement.remove();
       addMessage("assistant", "Couldn't render that pocket  -  " + esc(err.message) + ".");
@@ -1421,6 +1582,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
       syncViewerBg();
       pocketModeActive = false;
+      setPocketFocus(false);
     }
   }
 
@@ -1511,6 +1673,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       await viewerInstance.visual.update(opts, true);
       syncViewerBg();
       pocketModeActive = false;
+      setPocketFocus(false);
       loading.parentElement.remove();
       addMessage("assistant", "Switched to " + label + " representation.");
     } catch(err){
@@ -1543,6 +1706,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     } else {
       await viewerInstance.visual.reset({ camera: true, theme: true });
     }
+    setPocketFocus(false);
     syncViewerBg();
     await viewerInstance.visual.toggleSpin(false, false);
     await viewerInstance.visual.visibility({ het: true, water: true, polymer: true });
@@ -1844,8 +2008,52 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     }
   }
 
+  // Lipinski (MW, cLogP, HBD, HBA) + Veber (TPSA, rotatable bonds) guideline limits -- the radar's
+  // outer ring is "at the typical drug-likeness limit", not "best possible value", so a molecule
+  // that comfortably satisfies all of them draws as a small hexagon well inside the dashed ring.
+  function buildPropsRadarSvg(p){
+    var axes = [
+      { label: "MW", value: p.weight, limit: 500 },
+      { label: "cLogP", value: Math.max(0, p.logP), limit: 5 },
+      { label: "TPSA", value: p.tpsa, limit: 140 },
+      { label: "HBD", value: p.hbd, limit: 5 },
+      { label: "HBA", value: p.hba, limit: 10 },
+      { label: "RotB", value: p.rotB, limit: 10 }
+    ];
+    var cx = 100, cy = 92, R = 60;
+    function pt(ratio, i){
+      var angle = (-90 + i * 60) * Math.PI / 180;
+      return [cx + R * ratio * Math.cos(angle), cy + R * ratio * Math.sin(angle)];
+    }
+    var gridRing = axes.map(function(a, i){ return pt(1, i).join(","); }).join(" ");
+    var halfRing = axes.map(function(a, i){ return pt(0.5, i).join(","); }).join(" ");
+    var shape = axes.map(function(a, i){
+      var ratio = Math.max(0, Math.min(1.15, a.value / a.limit));
+      return pt(ratio, i).join(",");
+    }).join(" ");
+    var spokes = axes.map(function(a, i){
+      var p1 = pt(1, i);
+      return '<line class="radar-grid" x1="' + cx + '" y1="' + cy + '" x2="' + p1[0].toFixed(1) + '" y2="' + p1[1].toFixed(1) + '"/>';
+    }).join("");
+    var labels = axes.map(function(a, i){
+      var angle = (-90 + i * 60) * Math.PI / 180;
+      var c = Math.cos(angle), s = Math.sin(angle);
+      var lp = [cx + (R + 13) * c, cy + (R + 13) * s];
+      var anchor = Math.abs(c) < 0.3 ? "middle" : (c > 0 ? "start" : "end");
+      var dy = s < -0.3 ? -2 : (s > 0.3 ? 8 : 3);
+      return '<text class="radar-label" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + dy).toFixed(1) + '" text-anchor="' + anchor + '">' + a.label + "</text>";
+    }).join("");
+    return '<svg viewBox="0 0 200 184" aria-hidden="true">' +
+      spokes +
+      '<polygon class="radar-grid" points="' + halfRing + '"/>' +
+      '<polygon class="radar-guideline" points="' + gridRing + '"/>' +
+      '<polygon class="radar-shape" points="' + shape + '"/>' +
+      labels +
+      "</svg>";
+  }
+
   function renderDesignerProps(p){
-    designerPropsList.innerHTML = "";
+    designerPropsList.innerHTML = '<div class="props-radar">' + buildPropsRadarSvg(p) + "</div>";
     var tiles = [
       ["Formula", p.formula],
       ["Mol. weight", p.weight.toFixed(2) + " g/mol"],
@@ -1918,7 +2126,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // expectedPdbId: when passed, the dock result is discarded (not applied to the viewer) if
   // currentPdbId has changed by the time the (30-90s) request resolves -- otherwise a structure
   // switch made mid-dock would get a docked pose from a completely different protein overlaid on it.
-  async function dockIntoPocket(expectedPdbId, silent){
+  async function dockIntoPocket(expectedPdbId, silent, onProgress){
     if(!lastDesignedSdf) return;
     if(!currentPdbId || customDataActive){
       dockStatus.textContent = "Docking needs a protein loaded by PDB ID (not an uploaded file) with a bound ligand to center the search on.";
@@ -1936,9 +2144,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     var dockedPdbId = currentPdbId;
     dockBtn.disabled = true;
     dockResults.innerHTML = "";
-    dockStatus.textContent = "Docking with AutoDock Vina against the " + lig.code + " pocket... this can take 30-90 seconds.";
+    dockStatus.textContent = "";
+    dockConsoleReset("Docking with AutoDock Vina against the " + lig.code + " pocket...");
     try{
-      var data = await postDockRequest({ pdbId: dockedPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf });
+      var data = await postDockRequest({ pdbId: dockedPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf }, function(message){
+        dockConsolePush(message);
+        if(onProgress) onProgress(message);
+      });
+      dockConsoleClear();
       if(currentPdbId !== dockedPdbId){
         dockStatus.textContent = "Docking finished, but a different structure is loaded now -- result discarded.";
         addMessage("assistant", "The dock into <b>" + esc(dockedPdbId.toUpperCase()) + "</b> finished, but you've since loaded a different structure, so I didn't apply it. Ask me to dock again if you still want that result.");
@@ -1959,6 +2172,11 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
       syncViewerBg();
       setDesignerView(false, silent);
+      // Deliberately no extra camera re-focus here: re-zooming onto the pose chain on top of the
+      // designer<->viewer transition this just triggered (two camera-affecting changes racing each
+      // other) was empirically unreliable (a transient black frame). The receptor is already framed
+      // from when it was first loaded, which DOF alone already reads correctly.
+      setPocketFocus(true);
 
       var best = data.poses[0];
       var le = (lastDesignedHeavyAtoms && lastDesignedHeavyAtoms > 0) ? (-best.affinity / lastDesignedHeavyAtoms) : null;
@@ -1991,6 +2209,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         ". All of this is a Vina docking score, not a validated binding affinity (Ki/IC50) &mdash; useful for ranking your own designs against each other and against the native ligand, not for absolute potency claims.</div>" + litHtml;
       addMessage("assistant", msg);
     } catch(err){
+      dockConsoleClear();
       dockStatus.textContent = "Docking failed: " + err.message;
       // The designer pane (where dockStatus lives) is never shown when this runs from the clean
       // landing-screen flow -- without this, a failure here would leave the user looking at the
@@ -2102,8 +2321,8 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       setDesignerView(false, true);
       return;
     }
-    status("Docking with AutoDock Vina… this can take 30-90 seconds.");
-    await dockIntoPocket(targetPdbId, true); // on success this switches back to the protein viewer and posts the results
+    status("Docking with AutoDock Vina…");
+    await dockIntoPocket(targetPdbId, true, status); // on success this switches back to the protein viewer and posts the results
   }
 
   /* ============================== batch virtual screening ============================== */
@@ -2173,12 +2392,15 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         return;
       }
       var name = names[i];
-      var loading = addLoadingMessage("Docking " + name + " (" + (i + 1) + "/" + names.length + ")");
+      var dockLabel = "Docking " + name + " (" + (i + 1) + "/" + names.length + ")";
+      var loading = addLoadingMessage(dockLabel);
       try{
         var smiles = await resolveLigandSmiles(name);
         if(!smiles){ loading.parentElement.remove(); results.push({ name: name, error: "couldn't find this compound" }); continue; }
         var conf = generateConformerSdf(OCL.Molecule.fromSmiles(smiles));
-        var data = await postDockRequest({ pdbId: targetPdbId, ligandCode: lig.code, ligandSdf: conf.sdf });
+        var data = await postDockRequest({ pdbId: targetPdbId, ligandCode: lig.code, ligandSdf: conf.sdf }, function(message){
+          loading.innerHTML = esc(dockLabel + "  —  " + message) + ' <span class="loading-dot"><span></span><span></span><span></span></span>';
+        });
         loading.parentElement.remove();
         var best = data.poses[0];
         results.push({
@@ -2239,6 +2461,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       lastDockedComplexPdb = r.complexPdb;
       lastDockedPoseChain = r.poseChain;
       lastDockedForPdbId = currentPdbId;
+      setPocketFocus(true);
       addMessage("assistant", "Showing the docked pose for <b>" + esc(r.name) + "</b> (" + r.affinity.toFixed(2) + " kcal/mol). Ask to 'show the binding pocket' for residue/H-bond detail.");
     } catch(err){
       addMessage("assistant", "Couldn't show that pose &mdash; " + esc(err.message) + ".");
@@ -2287,6 +2510,88 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       addMessage("assistant", "Something went wrong &mdash; " + esc(err.message) + ".");
     }
     revealApp();
+  }
+
+  /* ============================== command palette ============================== */
+  // Most entries just hand a phrase to runCommand -- the same natural-language dispatcher the chat
+  // box already uses -- instead of calling internal functions directly, so the palette can never
+  // drift out of sync with what the chat itself understands, and a freeform typed query that matches
+  // no fixed entry still does something sensible (forwarded as a chat command) rather than nothing.
+  var paletteItems = [], paletteActiveIndex = 0;
+
+  function buildPaletteCommands(){
+    var inDesigner = !designerView.hidden;
+    var railOpen = railPane.classList.contains("rail-open");
+    var isLight = document.documentElement.getAttribute("data-theme") === "light";
+    return [
+      { label: "Dock LSD in the 5-HT2A receptor", hint: "demo", run: function(){ runCommand("Dock LSD in the 5-HT2A receptor"); } },
+      { label: "Show the binding pocket", hint: "chat", run: function(){ runCommand("show the binding pocket"); } },
+      { label: "Restore full structure", hint: "exit pocket view", run: function(){ restoreFullStructure(); } },
+      { label: inDesigner ? "Switch to protein viewer" : "Open molecule designer", hint: "view", run: function(){ viewToggleBtn.click(); } },
+      { label: railOpen ? "Hide structure info" : "Show structure info", hint: "view", run: function(){ railToggleBtn.click(); } },
+      { label: isLight ? "Switch to dark theme" : "Switch to light theme", hint: "theme", run: function(){ themeToggleBtn.click(); } },
+      { label: "Reset view", hint: "camera", run: function(){ resetView(); } },
+      { label: "Color by chain", hint: "chat", run: function(){ runCommand("color by chain"); } },
+      { label: "Switch to cartoon view", hint: "style", run: function(){ runCommand("cartoon"); } },
+      { label: "Switch to ball-and-stick view", hint: "style", run: function(){ runCommand("ball and stick"); } },
+      { label: "Switch to surface view", hint: "style", run: function(){ runCommand("molecular surface"); } },
+      { label: "Switch to spacefill view", hint: "style", run: function(){ runCommand("spacefill"); } },
+      { label: "Show water", hint: "chat", run: function(){ runCommand("show water"); } },
+      { label: "Hide water", hint: "chat", run: function(){ runCommand("hide water"); } },
+      { label: "Spin structure", hint: "chat", run: function(){ runCommand("spin"); } },
+      { label: "Stop spinning", hint: "chat", run: function(){ runCommand("stop"); } },
+      { label: "Load acetylcholinesterase", hint: "example", run: function(){ runCommand("load acetylcholinesterase"); } },
+      { label: "Load HIV protease", hint: "example", run: function(){ runCommand("show me HIV protease"); } },
+      { label: "Show help", hint: "chat", run: function(){ runCommand("help"); } }
+    ];
+  }
+
+  function renderPaletteList(){
+    var q = paletteInput.value.trim();
+    var ql = q.toLowerCase();
+    var matches = ql ? paletteItems.filter(function(c){ return c.label.toLowerCase().indexOf(ql) !== -1; }) : paletteItems.slice();
+    var shown = matches.slice();
+    if(q) shown.push({ label: 'Run “' + q + '”', hint: "enter", run: function(){ runCommand(q); } });
+    paletteList.innerHTML = "";
+    if(!shown.length){
+      paletteList.innerHTML = '<div class="palette-empty">No matching command.</div>';
+      paletteShown = [];
+      return;
+    }
+    paletteActiveIndex = Math.max(0, Math.min(paletteActiveIndex, shown.length - 1));
+    shown.forEach(function(c, i){
+      var el = document.createElement("div");
+      el.className = "palette-item" + (i === paletteActiveIndex ? " active" : "");
+      var labelEl = document.createElement("span");
+      labelEl.className = "pi-label";
+      labelEl.textContent = c.label;
+      var hintEl = document.createElement("span");
+      hintEl.className = "pi-hint";
+      hintEl.textContent = c.hint;
+      el.appendChild(labelEl);
+      el.appendChild(hintEl);
+      el.addEventListener("mouseenter", function(){ paletteActiveIndex = i; renderPaletteList(); });
+      el.addEventListener("mousedown", function(e){ e.preventDefault(); runPaletteItem(c); });
+      paletteList.appendChild(el);
+    });
+    paletteShown = shown;
+  }
+  var paletteShown = [];
+
+  function runPaletteItem(c){
+    closePalette();
+    c.run();
+  }
+  function openPalette(){
+    paletteItems = buildPaletteCommands();
+    paletteActiveIndex = 0;
+    paletteInput.value = "";
+    paletteOverlay.hidden = false;
+    renderPaletteList();
+    setTimeout(function(){ paletteInput.focus(); }, 0);
+  }
+  function closePalette(){
+    paletteOverlay.hidden = true;
   }
 
   /* ============================== wiring ============================== */
@@ -2343,6 +2648,24 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
 
   viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
   railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
+
+  paletteTriggerBtn.addEventListener("click", function(){ paletteOverlay.hidden ? openPalette() : closePalette(); });
+  paletteOverlay.addEventListener("mousedown", function(e){ if(e.target === paletteOverlay) closePalette(); });
+  paletteInput.addEventListener("input", function(){ paletteActiveIndex = 0; renderPaletteList(); });
+  paletteInput.addEventListener("keydown", function(e){
+    if(e.key === "ArrowDown"){ e.preventDefault(); paletteActiveIndex = Math.min(paletteActiveIndex + 1, paletteShown.length - 1); renderPaletteList(); }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); paletteActiveIndex = Math.max(paletteActiveIndex - 1, 0); renderPaletteList(); }
+    else if(e.key === "Enter"){ e.preventDefault(); var item = paletteShown[paletteActiveIndex]; if(item) runPaletteItem(item); }
+    else if(e.key === "Escape"){ e.preventDefault(); closePalette(); }
+  });
+  document.addEventListener("keydown", function(e){
+    if((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)){
+      e.preventDefault();
+      paletteOverlay.hidden ? openPalette() : closePalette();
+    } else if(e.key === "Escape" && !paletteOverlay.hidden){
+      closePalette();
+    }
+  });
 
   function applyTheme(theme){
     document.documentElement.setAttribute("data-theme", theme);

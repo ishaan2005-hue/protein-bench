@@ -285,8 +285,17 @@ def run(cmd, timeout=120):
     return result.stdout
 
 
-def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
+def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progress=None):
+    # on_progress, when given, is called with a short human-readable string at each natural stage
+    # boundary below -- purely cosmetic (a live docking console instead of one static "this can take
+    # 30-90 seconds" message), so it must never affect control flow: default to a no-op rather than
+    # littering every call site below with an `if on_progress` check.
+    if on_progress is None:
+        on_progress = lambda message: None
+
+    on_progress("Fetching " + pdb_id + " from RCSB...")
     atoms = fetch_structure_atoms(pdb_id)
+    on_progress("Splitting receptor from the " + ligand_code + " pocket, computing search box...")
     protein_atoms, ligand_atoms = split_receptor_and_pocket(atoms, ligand_code)
     if not protein_atoms:
         raise ValueError("No protein (ATOM) records found in " + pdb_id)
@@ -307,7 +316,9 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
         with open(ligand_sdf_path, "w") as f:
             f.write(ligand_sdf)
 
+        on_progress("Preparing receptor with Open Babel (adding hydrogens, partial charges)...")
         run([OBABEL, receptor_pdb, "-O", receptor_pdbqt, "-xr"])
+        on_progress("Preparing ligand with Open Babel (Gasteiger charges)...")
         run([OBABEL, ligand_sdf_path, "-O", ligand_pdbqt, "--partialcharge", "gasteiger"])
         # obabel often exits 0 having converted nothing -- catch that here, as a clear error,
         # rather than letting it surface later as an opaque Vina failure on an empty receptor/ligand.
@@ -319,8 +330,11 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
         v = Vina(sf_name="vina", verbosity=0)
         v.set_receptor(receptor_pdbqt)
         v.set_ligand_from_file(ligand_pdbqt)
+        on_progress("Computing AutoDock Vina docking grid (%.0f×%.0f×%.0f Å search box)..." % tuple(size))
         v.compute_vina_maps(center=center, box_size=size)
+        on_progress("Running AutoDock Vina (exhaustiveness=%d) -- this is the slow part..." % exhaustiveness)
         v.dock(exhaustiveness=exhaustiveness, n_poses=n_poses)
+        on_progress("Vina finished -- writing and parsing poses...")
         v.write_poses(out_pdbqt, n_poses=n_poses, overwrite=True)
         energies = v.energies(n_poses=n_poses)
 
@@ -354,6 +368,7 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
         # not have) in an isolated subprocess -- see score_native_ligand().
         native_affinity = None
         try:
+            on_progress("Scoring the native co-crystallized ligand for comparison...")
             native_pdb = os.path.join(tmp, "native_ligand.pdb")
             native_pdbqt = os.path.join(tmp, "native_ligand.pdbqt")
             with open(native_pdb, "w") as f:
@@ -369,6 +384,7 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5):
     # ligands in most structures won't be in ChEMBL at all, and that's a normal, expected outcome.
     # Hard overall deadline on top of the per-call timeouts inside it, in case DNS resolution or
     # something else doesn't honor those -- this must never meaningfully delay the dock response.
+    on_progress("Looking up literature potency for " + ligand_code + " (ChEMBL)...")
     lit_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     try:
         native_literature = lit_pool.submit(lookup_literature_potency, ligand_code).result(timeout=20)
@@ -512,12 +528,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps({"error": "not found"}).encode())
 
     def _do_dock(self):
-        # Build the full response (status code + body) before sending anything, so a failure
-        # partway through (e.g. json.dumps on a bad value, or the client disconnecting) can
-        # never result in a second status line/headers going out on top of an already-committed
-        # response -- the old code sent _set_json(200) immediately, before the body was ready.
-        code = 200
-        payload = None
+        # Request validation still happens synchronously, exactly as before: nothing has been sent
+        # yet at this point, so a bad request can still get a normal 400/500 status + a single plain
+        # JSON error body.
         try:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length))
@@ -531,16 +544,49 @@ class Handler(BaseHTTPRequestHandler):
             # every core indefinitely (there's no timeout around v.dock() itself -- Vina's own C++
             # loop isn't interruptible from Python once started).
             exhaustiveness = max(1, min(32, int(body.get("exhaustiveness", 8))))
-            t0 = time.time()
-            payload = dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=exhaustiveness)
-            payload["elapsedSeconds"] = round(time.time() - t0, 1)
         except Exception as e:
             code = 400 if isinstance(e, (KeyError, ValueError)) else 500
-            payload = {"error": str(e)}
+            self._set_json(code)
+            self.wfile.write(json.dumps({"error": str(e)}).encode())
+            return
+
+        # From here the response body is newline-delimited JSON, written incrementally as dock()
+        # moves through its stages, so the client can show live progress instead of going silent for
+        # the full 30-90s Vina call: zero or more {"type":"progress",...} lines, then exactly one
+        # {"type":"done"|"error",...} line with the real result. No Content-Length or chunked framing
+        # needed -- like every other response in this file, the client reads until this connection
+        # closes, and a browser's fetch() body reader already surfaces bytes as they arrive on that
+        # same connection-close-delimited stream.
+        #
+        # Once these headers go out the HTTP status is committed to 200, so a failure partway through
+        # dock() can no longer become a 4xx/5xx -- it's reported as a "type":"error" line instead.
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+
+        client_gone = []  # mutable flag a nested function can set; a plain bool can't be rebound from inside one
+
+        def send_line(obj):
+            if client_gone:
+                return
+            try:
+                self.wfile.write((json.dumps(obj) + "\n").encode())
+                self.wfile.flush()
+            except OSError:
+                client_gone.append(True)  # tab closed mid-dock -- stop writing, let dock() finish quietly
+
+        try:
+            t0 = time.time()
+            payload = dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=exhaustiveness,
+                            on_progress=lambda message: send_line({"type": "progress", "message": message}))
+            payload["elapsedSeconds"] = round(time.time() - t0, 1)
+            send_line({"type": "done", "payload": payload})
+        except Exception as e:
             print("[dock error] %s: %s" % (type(e).__name__, e))
             traceback.print_exc()
-        self._set_json(code)
-        self.wfile.write(json.dumps(payload).encode())
+            send_line({"type": "error", "message": str(e)})
 
     def _do_llm_route(self):
         code = 200
