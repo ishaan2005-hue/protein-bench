@@ -937,6 +937,110 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     donorAcceptorThemeRegistered = true;
   }
 
+  // Deletes any distance-measurement labels left over from a previous pocket view, so repeated
+  // "Show pocket" calls (or docking a new pose, then re-opening the pocket) don't pile up stale
+  // or duplicate numbers alongside the current ones.
+  function clearPocketDistanceLabels(plugin){
+    var refs = [];
+    plugin.state.data.cells.forEach(function(cell, ref){
+      if(cell.transform && cell.transform.transformer && cell.transform.transformer.definition &&
+         cell.transform.transformer.definition.name === "structure-selections-distance-3d"){
+        refs.push(ref);
+      }
+    });
+    if(!refs.length) return Promise.resolve();
+    var b = plugin.state.data.build();
+    refs.forEach(function(ref){ b.delete(ref); });
+    return b.commit();
+  }
+
+  // Adds a numeric distance label on each hydrogen bond between the ligand and the pocket, using
+  // the same donor/acceptor edge data the color theme above reads. "contacts.edges" stores every
+  // bond in both directions (A->B and B->A), hence the seen-pairs dedup. A contact edge's indexA/
+  // indexB are FEATURE indices, not atom indices -- unitsFeatures.members[...] resolves a feature
+  // back to one of its atoms -- and Mol*'s own getLociForParams (built from plain chain/residue/
+  // atom-name identifiers read straight off the model's atomic-hierarchy arrays) sidesteps needing
+  // any lower-level Loci/selection construction to call the built-in distance-measurement manager.
+  async function addPocketDistanceLabels(structure, ligandUnitIds){
+    var plugin = viewerInstance.plugin;
+    var propsRegistry = plugin.customStructureProperties;
+    var interactionsProvider;
+    propsRegistry.providers.forEach(function(p){
+      if(p && p.descriptor && p.descriptor.name === "molstar_computed_interactions") interactionsProvider = p;
+    });
+    if(!interactionsProvider) return;
+    var computed = interactionsProvider.get(structure);
+    if(!computed || !computed.value) return;
+    var unitsFeatures = computed.value.unitsFeatures;
+    var contacts = computed.value.contacts;
+    var HYDROGEN_BOND = 4, WEAK_HYDROGEN_BOND = 8;
+
+    function atomIdentity(unit, elementIdx){
+      var ah = unit.model.atomicHierarchy;
+      var atomRow = unit.elements[elementIdx];
+      var residueRow = ah.residueAtomSegments.index[atomRow];
+      var chainRow = ah.chainAtomSegments.index[atomRow];
+      return {
+        auth_asym_id: ah.chains.auth_asym_id.value(chainRow),
+        auth_seq_id: ah.residues.auth_seq_id.value(residueRow),
+        auth_atom_id: ah.atoms.auth_atom_id.value(atomRow)
+      };
+    }
+    function elementIdxForFeature(unitId, featureIdx){
+      var feats = unitsFeatures.get(unitId);
+      return feats.members[feats.offsets[featureIdx]];
+    }
+
+    var seenPairs = new Set();
+    var pairs = [];
+    for(var i = 0; i < contacts.edges.length; i++){
+      var edge = contacts.edges[i];
+      if(edge.props.type !== HYDROGEN_BOND && edge.props.type !== WEAK_HYDROGEN_BOND) continue;
+      var aIsLigand = ligandUnitIds.has(edge.unitA), bIsLigand = ligandUnitIds.has(edge.unitB);
+      if(aIsLigand === bIsLigand) continue; // keep only bonds crossing ligand <-> pocket
+      var pairKey = edge.unitA < edge.unitB || (edge.unitA === edge.unitB && edge.indexA < edge.indexB)
+        ? edge.unitA + ":" + edge.indexA + "-" + edge.unitB + ":" + edge.indexB
+        : edge.unitB + ":" + edge.indexB + "-" + edge.unitA + ":" + edge.indexA;
+      if(seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
+      var unitA = structure.unitMap.get(edge.unitA), unitB = structure.unitMap.get(edge.unitB);
+      pairs.push({
+        a: atomIdentity(unitA, elementIdxForFeature(edge.unitA, edge.indexA)),
+        b: atomIdentity(unitB, elementIdxForFeature(edge.unitB, edge.indexB))
+      });
+    }
+
+    for(var j = 0; j < pairs.length; j++){
+      var lociA = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].a.auth_asym_id, auth_seq_id: pairs[j].a.auth_seq_id, atoms: [pairs[j].a.auth_atom_id] }]);
+      var lociB = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].b.auth_asym_id, auth_seq_id: pairs[j].b.auth_seq_id, atoms: [pairs[j].b.auth_atom_id] }]);
+      await plugin.managers.structure.measurement.addDistance(lociA, lociB, {});
+    }
+
+    var distanceRefs = [];
+    plugin.state.data.cells.forEach(function(cell, ref){
+      if(cell.transform && cell.transform.transformer && cell.transform.transformer.definition &&
+         cell.transform.transformer.definition.name === "structure-selections-distance-3d"){
+        distanceRefs.push(ref);
+      }
+    });
+    if(distanceRefs.length){
+      var styleBuilder = plugin.state.data.build();
+      distanceRefs.forEach(function(ref){
+        styleBuilder.to(ref).update(function(old){
+          var next = Object.assign({}, old);
+          next.textSize = 0.9;
+          next.textColor = 0x202020;
+          next.linesSize = 0.12;
+          next.background = true;
+          next.backgroundColor = 0xffffff;
+          next.backgroundOpacity = 0.85;
+          return next;
+        });
+      });
+      await styleBuilder.commit();
+    }
+  }
+
   // Dresses up the pocket-residue component that Mol*'s own ligandView/structure-focus mechanism
   // creates (always labeled exactly "[Focus] Surroundings (5 Å)") with a translucent surface and
   // residue labels -- closer to a classic ligand-interaction-diagram look (surface + sticks +
@@ -1009,6 +1113,10 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
           return next;
         });
         await themeBuilder.commit();
+      }
+      if(ligandUnitIds.length){
+        await clearPocketDistanceLabels(viewerInstance.plugin);
+        await addPocketDistanceLabels(interactionsRepr ? interactionsRepr.cell.obj.data.sourceData : structure.cell.obj.data, new Set(ligandUnitIds));
       }
     }catch(e){ /* non-critical visual flourish -- never let this break the pocket view itself */ }
   }
