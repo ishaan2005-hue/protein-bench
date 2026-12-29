@@ -821,6 +821,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // multi-chain complex). 0 (focus exactly at whatever the camera is already centered on) plus
   // blurSpread near its max is what stays robust across very different structure sizes.
   var POCKET_DOF_PARAMS = { blurSize: 24, blurSpread: 10, inFocus: 0, PPM: 20, center: "camera-target", mode: "sphere-directional" };
+  // Cartoon only draws ribbon where Mol* can confidently assign secondary structure to a
+  // continuous backbone trace -- on a large multi-chain assembly with real disordered loops
+  // (common in cryo-EM GPCR/G-protein complexes) that leaves big, correct-but-sparse gaps that
+  // read as "broken" rather than "disordered region with no resolved density". A surface wraps
+  // every atom that exists regardless, so the whole-structure view always looks complete. Costs
+  // roughly 10x cartoon's switch time (~1.5s vs ~150ms on a big complex) -- worth it for always
+  // looking right rather than fast but sometimes looking unfinished.
+  var DEFAULT_FULL_VIEW_STYLE = "gaussian-surface";
   // visual.update()'s own promise can resolve before the reload has actually finished settling
   // internally -- selecting a loci or focusing the camera right after it can otherwise land on
   // stale data (e.g. the previous structure's extent), landing the camera at the origin instead.
@@ -851,6 +859,39 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         ? { name: "on", params: POCKET_DOF_PARAMS }
         : { name: "off", params: {} } } });
     }catch(e){ /* non-critical visual flourish -- never let this break a load/dock/reset flow */ }
+  }
+
+  // Dresses up the pocket-residue component that Mol*'s own ligandView/structure-focus mechanism
+  // creates (always labeled exactly "[Focus] Surroundings (5 Å)") with a translucent surface and
+  // residue labels -- closer to a classic ligand-interaction-diagram look (surface + sticks +
+  // labeled residues) than the plain ball-and-stick ligandView gives by default. Pure addition on
+  // top of the existing representation (never replaces it), and cheap: both calls together run in
+  // well under a second even on a large structure, since they only cover the handful of residues
+  // within range of the ligand, not the whole complex.
+  async function enhancePocketSurroundings(){
+    if(!viewerInstance || !viewerInstance.plugin) return;
+    try{
+      var hierarchy = viewerInstance.plugin.managers.structure.hierarchy.current;
+      var structure = hierarchy.structures[0];
+      if(!structure) return;
+      var surroundings = structure.components.find(function(c){
+        return c.cell.obj && c.cell.obj.label === "[Focus] Surroundings (5 \u00c5)";
+      });
+      if(!surroundings) return;
+      var builder = viewerInstance.plugin.builders.structure.representation;
+      await builder.addRepresentation(surroundings.cell, {
+        type: "molecular-surface",
+        typeParams: { alpha: 0.45 },
+        color: "uniform",
+        colorParams: { value: 0xd8dde3 }
+      });
+      await builder.addRepresentation(surroundings.cell, {
+        type: "label",
+        typeParams: { level: "residue" },
+        color: "uniform",
+        colorParams: { value: 0xb5572c }
+      });
+    }catch(e){ /* non-critical visual flourish -- never let this break the pocket view itself */ }
   }
 
   // Standard amino acid one-/three-letter codes, for parsing residue references like "Tyr453" or
@@ -1420,7 +1461,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     try{
       var facts = await buildEntryFacts(id);
       if(!opts.skipReload){
-        await viewerInstance.visual.update({ moleculeId: id, visualStyle: "cartoon" }, true);
+        await viewerInstance.visual.update({ moleculeId: id, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
         syncViewerBg();
       }
       currentPdbId = id;
@@ -1491,7 +1532,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     var url = URL.createObjectURL(blob);
     viewerHint.hidden = false; viewerHint.textContent = "Loading " + file.name + "...";
     try{
-      await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: "cartoon" }, true);
+      await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
       syncViewerBg();
       currentPdbId = null;
       entryFacts = null;
@@ -1567,25 +1608,19 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     var loading = addLoadingMessage("Finding the pocket around " + lig.code);
     try{
       if(hasDockedPose && lastDockedComplexPdb){
-        // Mol*'s "surroundings/H-bonds" focus mechanism only finds nearby residues within the
-        // SAME loaded structure -- it can't relate our docked molecule (added as a separate
-        // structure) to the receptor. So instead we load ONE combined structure (receptor + our
-        // docked pose, built server-side; the native ligand was never part of it), select our
-        // pose by its chain (assigned server-side -- usually "Z", but the server picks a letter
-        // not already used by the receptor, so this must use that exact value, not a hardcoded
-        // one that could collide with one of the receptor's own chains on some entries), and hand
-        // that loci to the same structure-focus manager ligandView itself uses, for residues + H-bonds.
+        // We load ONE combined structure (receptor + our docked pose, built server-side; the
+        // native ligand was never part of it) and point the SAME ligandView convenience config
+        // the native-ligand branch below uses at our pose -- it's always residue name "LIG" (set
+        // server-side) on its assigned chain (usually "Z", but the server picks a letter not
+        // already used by the receptor, so this must use that exact value, not a hardcoded one
+        // that could collide with one of the receptor's own chains on some entries). This gets us
+        // the same residues-within-5\u00c5 + H-bonds focus, and the same "[Focus] Surroundings"
+        // component enhancePocketSurroundings() dresses up, as the native-ligand path gets for free.
         var poseChain = lastDockedPoseChain || "Z";
         var complexBlobUrl = URL.createObjectURL(new Blob([lastDockedComplexPdb], { type: "text/plain" }));
-        await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, visualStyle: "cartoon" }, true);
+        await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, ligandView: { label_comp_id: "LIG", auth_asym_id: poseChain } }, true);
         syncViewerBg();
         pocketModeActive = true;
-        await waitForLoadSettle();
-        try {
-          var dockedLoci = viewerInstance.getLociForParams([{ auth_asym_id: poseChain }]);
-          await viewerInstance.plugin.managers.structure.focus.setFromLoci(dockedLoci);
-        } catch(e){ /* non-critical -- camera focus below still works even if this fails */ }
-        try { await viewerInstance.visual.focus([{ auth_asym_id: poseChain }]); } catch(e){ /* non-critical */ }
         loading.parentElement.remove();
         addMessage("assistant", "Here's your docked molecule in the <b>" + esc(lig.code) + "</b> pocket, with the surrounding residues (within 5 Å) and their hydrogen bonds to it shown  -  the native ligand (and any other bound molecules) are hidden so only your own structure shows.");
       } else {
@@ -1596,6 +1631,13 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         addMessage("assistant", "Here's the binding pocket around <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ")  -  residues within 5 Å, with hydrogen bonds shown as dashed lines.");
       }
       setPocketFocus(true);
+      // The ligandView reload's own promise can resolve before Mol* has finished actually building
+      // the "[Focus] Surroundings" component internally -- adding representations to it immediately
+      // after can hit a half-built cell ("Invalid data cell"). waitForLoadSettle's own 1.2s fallback
+      // timeout means this never hangs even if the settle event already fired before we started
+      // listening for it.
+      await waitForLoadSettle();
+      enhancePocketSurroundings();
     } catch(err){
       loading.parentElement.remove();
       addMessage("assistant", "Couldn't render that pocket  -  " + esc(err.message) + ".");
@@ -1604,7 +1646,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
 
   async function restoreFullStructure(){
     if(pocketModeActive && currentPdbId){
-      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
       syncViewerBg();
       pocketModeActive = false;
       setPocketFocus(false);
@@ -1726,7 +1768,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     if(!need()) return;
     await viewerInstance.visual.clearSelection();
     if(pocketModeActive && currentPdbId){
-      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: "cartoon" }, true);
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
       pocketModeActive = false;
     } else {
       await viewerInstance.visual.reset({ camera: true, theme: true });
