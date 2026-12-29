@@ -891,6 +891,28 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         color: "uniform",
         colorParams: { value: 0xb5572c }
       });
+      // The ligand itself is otherwise colored by element, same as every pocket-residue stick --
+      // carbon reads as the same grey either way, so against a grey surface the actual drug all but
+      // disappears into its own surroundings. Recoloring just its carbons (leaving O/N/S their
+      // normal colors, which still carry real chemical meaning) to a color this app uses nowhere
+      // else in the viewer makes it unambiguous which atoms are the ligand at a glance.
+      for(var li = 0; li < 2; li++){
+        var ligandLabel = ["[Focus] Target", "Ligand"][li];
+        var ligandComponent = structure.components.find(function(c){ return c.cell.obj && c.cell.obj.label === ligandLabel; });
+        if(!ligandComponent) continue;
+        var stateBuilder = viewerInstance.plugin.state.data.build();
+        ligandComponent.representations.forEach(function(r){
+          stateBuilder.to(r.cell.transform.ref).update(function(old){
+            var next = Object.assign({}, old);
+            next.colorTheme = Object.assign({}, old.colorTheme, {
+              params: Object.assign({}, old.colorTheme.params, { carbonColor: { name: "uniform", params: { value: 0x00c2b8 } } })
+            });
+            next.type = Object.assign({}, old.type, { params: Object.assign({}, old.type.params, { sizeFactor: 0.32 }) });
+            return next;
+          });
+        });
+        await stateBuilder.commit();
+      }
     }catch(e){ /* non-critical visual flourish -- never let this break the pocket view itself */ }
   }
 
