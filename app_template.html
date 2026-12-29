@@ -849,6 +849,94 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     }catch(e){ /* non-critical visual flourish -- never let this break a load/dock/reset flow */ }
   }
 
+  // Mol*'s built-in "interaction-type" color theme (the default on the pocket view's own
+  // "Non-covalent Interactions" representation) colors dashed lines by interaction CLASS --
+  // hydrogen bond vs ionic vs pi-stacking, etc. -- all hydrogen bonds come out one color. A
+  // registered custom theme is the only way to recolor by DONOR/ACCEPTOR role instead (that
+  // distinction lives one level deeper, on which atom at each end of a bond carries which
+  // feature, not on the bond's overall type), matching the classic ligand-interaction-diagram
+  // convention. Registered once per page load (Mol*'s registry throws on a duplicate name).
+  var donorAcceptorThemeRegistered = false;
+  var DONOR_ACCEPTOR_THEME_NAME = "pocket-donor-acceptor";
+  function registerDonorAcceptorTheme(plugin){
+    if(donorAcceptorThemeRegistered) return;
+    var propsRegistry = plugin.customStructureProperties;
+    var interactionsProvider;
+    propsRegistry.providers.forEach(function(p){
+      if(p && p.descriptor && p.descriptor.name === "molstar_computed_interactions") interactionsProvider = p;
+    });
+    if(!interactionsProvider) return;
+    var DONOR_COLOR = 0xe6399b, ACCEPTOR_COLOR = 0x2fae5c, NEUTRAL_COLOR = 0x9aa0a8;
+    var HYDROGEN_BOND = 4, WEAK_HYDROGEN_BOND = 8;
+    var FEATURE_DONOR = 4, FEATURE_ACCEPTOR = 5, FEATURE_WEAK_DONOR = 9;
+    function roleOfFeature(unitsFeatures, unitId, featureIdx){
+      var feats = unitsFeatures.get(unitId);
+      if(!feats) return null;
+      var t = feats.types[featureIdx];
+      if(t === FEATURE_DONOR || t === FEATURE_WEAK_DONOR) return "donor";
+      if(t === FEATURE_ACCEPTOR) return "acceptor";
+      return null;
+    }
+    var themeProvider = {
+      name: DONOR_ACCEPTOR_THEME_NAME,
+      label: "Donor / Acceptor",
+      category: "Misc",
+      factory: function(ctx, props){
+        var structure = ctx.structure;
+        var computed = structure ? interactionsProvider.get(structure) : void 0;
+        var ligandUnitIds = new Set(props.ligandUnitIds || []);
+        var colorFn;
+        if(computed && computed.value){
+          var unitsFeatures = computed.value.unitsFeatures;
+          var unitsContacts = computed.value.unitsContacts;
+          var contacts = computed.value.contacts;
+          colorFn = function(loc){
+            var el = loc && loc.element;
+            if(!el || el.unitA === undefined) return NEUTRAL_COLOR;
+            var unitA = el.unitA, unitB = el.unitB, indexA = el.indexA, indexB = el.indexB;
+            var edgeType;
+            if(unitA === unitB){
+              var graph = unitsContacts.get(unitA.id);
+              var gi = graph.getDirectedEdgeIndex(indexA, indexB);
+              edgeType = gi >= 0 ? graph.edgeProps.type[gi] : undefined;
+            }else{
+              var ci = contacts.getEdgeIndex(indexA, unitA.id, indexB, unitB.id);
+              edgeType = ci >= 0 ? contacts.edges[ci].props.type : undefined;
+            }
+            if(edgeType !== HYDROGEN_BOND && edgeType !== WEAK_HYDROGEN_BOND) return NEUTRAL_COLOR;
+            var aIsLigand = ligandUnitIds.has(unitA.id), bIsLigand = ligandUnitIds.has(unitB.id);
+            var ligUnitId, ligFeatureIdx;
+            if(aIsLigand && !bIsLigand){ ligUnitId = unitA.id; ligFeatureIdx = indexA; }
+            else if(bIsLigand && !aIsLigand){ ligUnitId = unitB.id; ligFeatureIdx = indexB; }
+            else return NEUTRAL_COLOR;
+            var role = roleOfFeature(unitsFeatures, ligUnitId, ligFeatureIdx);
+            if(role === "donor") return DONOR_COLOR;
+            if(role === "acceptor") return ACCEPTOR_COLOR;
+            return NEUTRAL_COLOR;
+          };
+        }else{
+          colorFn = function(){ return NEUTRAL_COLOR; };
+        }
+        return {
+          factory: themeProvider.factory,
+          granularity: "group",
+          color: colorFn,
+          props: props,
+          description: "Colors hydrogen-bond lines by the pocket ligand's donor/acceptor role."
+        };
+      },
+      getParams: function(){ return { ligandUnitIds: { isHidden: true, defaultValue: [] } }; },
+      defaultValues: { ligandUnitIds: [] },
+      isApplicable: function(ctx){ return !!ctx.structure; },
+      ensureCustomProperties: {
+        attach: function(c, ctx){ return ctx.structure ? interactionsProvider.attach(c, ctx.structure, void 0, true) : Promise.resolve(); },
+        detach: function(ctx){ if(ctx.structure) interactionsProvider.ref(ctx.structure, false); }
+      }
+    };
+    plugin.representation.structure.themes.colorThemeRegistry.add(themeProvider);
+    donorAcceptorThemeRegistered = true;
+  }
+
   // Dresses up the pocket-residue component that Mol*'s own ligandView/structure-focus mechanism
   // creates (always labeled exactly "[Focus] Surroundings (5 Å)") with a translucent surface and
   // residue labels -- closer to a classic ligand-interaction-diagram look (surface + sticks +
@@ -869,7 +957,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       var builder = viewerInstance.plugin.builders.structure.representation;
       await builder.addRepresentation(surroundings.cell, {
         type: "molecular-surface",
-        typeParams: { alpha: 0.45 },
+        typeParams: { alpha: 0.25 },
         color: "uniform",
         colorParams: { value: 0xd8dde3 }
       });
@@ -900,6 +988,27 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
           });
         });
         await stateBuilder.commit();
+      }
+      // Recolor the pocket's own "Non-covalent Interactions" lines by donor/acceptor role (see
+      // registerDonorAcceptorTheme above) instead of Mol*'s default by-interaction-class palette,
+      // and thicken the dashes a bit so the now-meaningful colors read clearly through the surface.
+      registerDonorAcceptorTheme(viewerInstance.plugin);
+      var ligandUnitIds = [];
+      for(var lj = 0; lj < 2; lj++){
+        var lookupLabel = ["[Focus] Target", "Ligand"][lj];
+        var lookupComponent = structure.components.find(function(c){ return c.cell.obj && c.cell.obj.label === lookupLabel; });
+        if(lookupComponent){ ligandUnitIds = lookupComponent.cell.obj.data.units.map(function(u){ return u.id; }); break; }
+      }
+      var interactionsRepr = surroundings.representations.find(function(r){ return r.cell.transform.params.type.name === "interactions"; });
+      if(interactionsRepr && ligandUnitIds.length){
+        var themeBuilder = viewerInstance.plugin.state.data.build();
+        themeBuilder.to(interactionsRepr.cell.transform.ref).update(function(old){
+          var next = Object.assign({}, old);
+          next.colorTheme = { name: DONOR_ACCEPTOR_THEME_NAME, params: { ligandUnitIds: ligandUnitIds } };
+          next.type = Object.assign({}, old.type, { params: Object.assign({}, old.type.params, { sizeFactor: 0.45, dashScale: 1.0 }) });
+          return next;
+        });
+        await themeBuilder.commit();
       }
     }catch(e){ /* non-critical visual flourish -- never let this break the pocket view itself */ }
   }
