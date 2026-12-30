@@ -409,9 +409,9 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       <svg viewBox="0 0 24 24"><path d="M19.3 10.1a7.5 7.5 0 1 0 .2 4.2"/><path d="M19.9 5.4v4.9h-4.8"/></svg>
       <span class="tip"><b>spin</b><i>R</i></span>
     </button>
-    <button class="mark" type="button" data-cmd="reset" data-name="fit" data-key="0">
+    <button class="mark" type="button" data-cmd="reset" data-name="fit" data-key="space">
       <svg viewBox="0 0 24 24"><path d="M4 9V4.8h4.4M20 9V4.8h-4.4M4 15v4.2h4.4M20 15v4.2h-4.4"/></svg>
-      <span class="tip"><b>fit</b><i>0</i></span>
+      <span class="tip"><b>fit</b><i>space</i></span>
     </button>
   </nav>
 
@@ -578,7 +578,13 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       var p = v && v.plugin;
       var sphere = p && p.canvas3d && p.canvas3d.boundingSphere;
       if(!sphere || !sphere.radius) return;
-      p.managers.camera.focusSphere(sphere, { extraRadius: Math.max(2, sphere.radius * 0.08) });
+      // The camera's field of view is vertical, so fitting the sphere to it leaves a portrait
+      // window (a phone, a narrow pane) clipping the structure left and right. Widen the fit by
+      // the aspect ratio whenever the window is taller than it is wide.
+      var rect = p.canvas3d.webgl.gl.canvas;
+      var aspect = (rect.width && rect.height) ? rect.width / rect.height : 1;
+      var k = aspect < 1 ? 1 / aspect : 1;
+      p.managers.camera.focusSphere(sphere, { extraRadius: Math.max(2, sphere.radius * (k * 1.08 - 1)) });
     }catch(e){ /* nothing on the stage yet: the library's own framing stands */ }
   }
 
@@ -834,11 +840,12 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       distanceRefs.forEach(function(ref){
         styleBuilder.to(ref).update(function(old){
           var next = Object.assign({}, old);
+          var dpal = pocketPalette();
           next.textSize = 0.9;
-          next.textColor = 0x202020;
+          next.textColor = dpal.onCard;
           next.linesSize = 0.12;
           next.background = true;
-          next.backgroundColor = 0xffffff;
+          next.backgroundColor = dpal.card;
           next.backgroundOpacity = 0.85;
           return next;
         });
@@ -854,6 +861,16 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // top of the existing representation (never replaces it), and cheap: both calls together run in
   // well under a second even on a large structure, since they only cover the handful of residues
   // within range of the ligand, not the whole complex.
+  // The pocket's own palette follows the bench. A shell and label cards picked for grey paper
+  // glow on a dark one, and vice versa; the ligand teal and the donor/acceptor magenta-green are
+  // the same in both, because those are the colours that carry meaning.
+  function pocketPalette(){
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    return dark
+      ? { shell: 0x7d888c, shellAlpha: 0.2,  card: 0x12171a, cardAlpha: 0.78, ink: 0xe08a52, onCard: 0xe6eaec }
+      : { shell: 0xd8dde3, shellAlpha: 0.25, card: 0xffffff, cardAlpha: 0.72, ink: 0xb5572c, onCard: 0x202020 };
+  }
+
   async function enhancePocketSurroundings(){
     if(!viewerInstance || !viewerInstance.plugin) return;
     try{
@@ -865,26 +882,46 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       });
       if(!surroundings) return;
       var builder = viewerInstance.plugin.builders.structure.representation;
-      await builder.addRepresentation(surroundings.cell, {
-        type: "molecular-surface",
-        typeParams: { alpha: 0.25 },
-        color: "uniform",
-        colorParams: { value: 0xd8dde3 }
-      });
-      await builder.addRepresentation(surroundings.cell, {
-        type: "label",
-        typeParams: {
-          level: "residue",
-          residueScale: 0.42,
-          borderWidth: 0.12,
-          background: true,
-          backgroundColor: 0xffffff,
-          backgroundOpacity: 0.72,
-          backgroundMargin: 0.22
-        },
-        color: "uniform",
-        colorParams: { value: 0xb5572c }
-      });
+      var pal = pocketPalette();
+
+      // Mol*'s 5 A shell includes every ordered water in range. In a deep pocket that is dozens
+      // of them, and naming each one buries the drug under a drift of "HOH 1254" cards. Split
+      // the shell into the parts worth naming -- the residues, and any other bound group such as
+      // a metal or a second ligand -- and skin and label only those. The waters stay in the
+      // scene as sticks, since they are chemically real, but they no longer shout.
+      var named = [];
+      for(var ti = 0; ti < 2; ti++){
+        var kind = ti === 0 ? "polymer" : "ligand";
+        try{
+          var part = await viewerInstance.plugin.builders.structure.tryCreateComponentStatic(
+            surroundings.cell, kind, "pocket-" + kind);
+          if(part) named.push(part);
+        }catch(e){ /* a shell with no groups of this kind simply contributes nothing */ }
+      }
+      if(!named.length) named = [surroundings.cell];
+
+      for(var ni = 0; ni < named.length; ni++){
+        await builder.addRepresentation(named[ni], {
+          type: "molecular-surface",
+          typeParams: { alpha: pal.shellAlpha },
+          color: "uniform",
+          colorParams: { value: pal.shell }
+        });
+        await builder.addRepresentation(named[ni], {
+          type: "label",
+          typeParams: {
+            level: "residue",
+            residueScale: 0.42,
+            borderWidth: 0.12,
+            background: true,
+            backgroundColor: pal.card,
+            backgroundOpacity: pal.cardAlpha,
+            backgroundMargin: 0.22
+          },
+          color: "uniform",
+          colorParams: { value: pal.ink }
+        });
+      }
       // The ligand itself is otherwise colored by element, same as every pocket-residue stick --
       // carbon reads as the same grey either way, so against a grey surface the actual drug all but
       // disappears into its own surroundings. Recoloring just its carbons (leaving O/N/S their
@@ -1026,7 +1063,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     console.error("Unhandled error:", ev.reason);
     try{
       if(typeof addMessage === "function"){
-        addMessage("assistant", "Something went wrong &mdash; " + esc((ev.reason && ev.reason.message) || String(ev.reason)) + ".");
+        addMessage("assistant", "Something broke \u2014 " + esc((ev.reason && ev.reason.message) || String(ev.reason)) + ".");
       }
     } catch(e){ /* never let the error handler itself throw */ }
   });
@@ -1118,7 +1155,8 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // backend behind it), not a real failure, so it gets its own one-time explanation rather than
   // being folded into whatever generic "X failed" framing that call site would otherwise use.
   function addNoBackendMessage(){
-    addMessage("assistant", "This hosted demo can't run AutoDock Vina itself &mdash; it's a static site with no Python backend behind it. Searching structures, sketching molecules, and checking drug-likeness all still work here. To try real docking, clone the repo and run the local server: <a href=\"https://github.com/ishaan2005-hue/protein-bench\" target=\"_blank\" rel=\"noopener\">github.com/ishaan2005-hue/protein-bench</a>.");
+    addMessage("assistant", "Docking needs the local server; this demo is a static page. Everything else works here. " +
+      "<a href=\"https://github.com/ishaan2005-hue/protein-bench\" target=\"_blank\" rel=\"noopener\">Run it yourself</a>.");
   }
 
   // Live per-stage progress log shown in the designer pane while a dock is in flight -- the
@@ -1242,9 +1280,13 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // Anything that removes its own node (a "searching..." line replaced by its result) leaves the
   // line empty rather than blank-but-present, so the bench is clear again without each caller
   // having to know about it.
+  // One observer for the whole line. It hides the line when whatever was on it removed itself
+  // (a "searching..." note replaced by its result), and it owns the "working" flag, so no caller
+  // has to remember to switch that off -- including the ones that fail halfway.
   new MutationObserver(function(){
     if(!said.firstElementChild) said.hidden = true;
-  }).observe(said, { childList: true });
+    document.body.classList.toggle("working", !!said.querySelector(".is-working"));
+  }).observe(said, { childList: true, subtree: true });
 
   said.addEventListener("click", function(e){
     if(e.target.closest(".chip") || e.target.closest("a")) return;
@@ -1255,11 +1297,9 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // Nothing spins or pulses while work happens: the thing being waited on is simply out of focus
   // until it is known (see .working in the stylesheet).
   function addLoadingMessage(text){
-    document.body.classList.add("working");
     var bubble = addMessage("assistant", '<i>' + esc(text) + '&hellip;</i>');
-    new MutationObserver(function(o){
-      if(!bubble.isConnected){ document.body.classList.remove("working"); o.disconnect(); }
-    }).observe(said, { childList: true, subtree: true });
+    bubble.className = "is-working";
+    document.body.classList.add("working");
     return bubble;
   }
 
@@ -1572,7 +1612,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       return facts;
     } catch(err){
       viewerHint.hidden = true;
-      addMessage("assistant", "I couldn't load <b>" + esc(pdbId.toUpperCase()) + "</b>  -  " + esc(err.message) + ".");
+      addMessage("assistant", "<b>" + esc(pdbId.toUpperCase()) + "</b> would not load \u2014 " + esc(err.message) + ".");
       return null;
     }
   }
@@ -1594,7 +1634,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       var ids = await searchByName(query);
       loading.parentElement.remove();
       if(!ids.length){
-        addMessage("assistant", "I couldn't find a structure matching '" + esc(query) + "'. Try a different name, or a PDB ID directly.");
+        addMessage("assistant", "Nothing matches \u201c" + esc(query) + "\u201d. Try another name, or a PDB code.");
         return false;
       }
       var top = ids[0];
@@ -1607,7 +1647,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       return !!topLoaded;
     } catch(err){
       loading.parentElement.remove();
-      addMessage("assistant", "Search failed  -  " + esc(err.message) + ".");
+      addMessage("assistant", "The search failed \u2014 " + esc(err.message) + ".");
       return false;
     }
   }
@@ -1622,6 +1662,8 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     try{
       await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: DEFAULT_FULL_VIEW_STYLE, bgColor: currentViewerBg() }, true);
       syncViewerBg();
+      await waitForLoadSettle();
+      fitCamera();
       currentPdbId = null;
       entryFacts = null;
       customDataActive = true;
@@ -1632,17 +1674,17 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       railRight.innerHTML = "";
       sheetBody.innerHTML = '<h2>' + esc(file.name) + '</h2><p class="lede">Opened from this machine, so there is no catalogue entry behind it \u2014 no organism, method or resolution.</p>';
       viewerHint.hidden = true;
-      addMessage("assistant", "Loaded local file <b>" + esc(file.name) + "</b>. Structure facts and auto ligand lookup aren't available for uploaded files, but viewer commands (spin, cartoon, surface, highlight residue...) work normally.");
+      addMessage("assistant", "<b>" + esc(file.name) + "</b> is open. No catalogue facts for a local file, but every view control still works.");
     } catch(err){
       viewerHint.hidden = true;
-      addMessage("assistant", "Couldn't parse that file  -  " + esc(err.message) + ".");
+      addMessage("assistant", "That file would not parse \u2014 " + esc(err.message) + ".");
     }
   }
 
   /* ============================== command parser ============================== */
   function need(action){
     if(!currentPdbId && !customDataActive){
-      addMessage("assistant", "Load a structure first  -  search by name/PDB ID on the left, or just tell me one, e.g. 'load 1EVE'.");
+      addMessage("assistant", "Nothing on the bench yet. Type a protein\u2019s name or a PDB code.");
       return false;
     }
     return true;
@@ -1682,7 +1724,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   async function showPocket(text){
     if(!need()) return;
     if(customDataActive || !entryFacts || !entryFacts.ligands.length){
-      addMessage("assistant", "I don't see a bound ligand to anchor a pocket view on" + (customDataActive ? " for this uploaded file." : " in this structure.") + " Try highlighting specific residues instead, e.g. 'highlight residues 50-60'.");
+      addMessage("assistant", "No bound ligand here to build a pocket around. Try <b>highlight residues 50-60</b> instead.");
       return;
     }
     var codeMatch = text.match(/\b([A-Z0-9]{2,5})\b/);
@@ -1692,7 +1734,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       if(entryFacts.ligands.some(function(l){ return l.code.toUpperCase() === cand.toUpperCase(); })) explicitCode = cand;
     }
     var lig = primaryLigand(entryFacts, explicitCode, null);
-    if(!lig){ addMessage("assistant", "I couldn't identify which ligand to focus on."); return; }
+    if(!lig){ addMessage("assistant", "Not sure which ligand you mean."); return; }
     var hasDockedPose = lastDockedPosePdb && lastDockedForPdbId === currentPdbId;
     var loading = addLoadingMessage("Finding the pocket around " + lig.code);
     try{
@@ -1732,7 +1774,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       enhancePocketSurroundings();
     } catch(err){
       loading.parentElement.remove();
-      addMessage("assistant", "Couldn't render that pocket  -  " + esc(err.message) + ".");
+      addMessage("assistant", "That pocket would not draw \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -1771,10 +1813,10 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   async function highlightResidues(text){
     if(!need()) return;
     var r = parseResidueRange(text);
-    if(!r){ addMessage("assistant", "Tell me which residue(s), e.g. 'highlight residues 100-110' or 'highlight residue 57 chain A'."); return; }
+    if(!r){ addMessage("assistant", "Which residues? Try <b>100-110</b>, or <b>residue 57 chain A</b>."); return; }
     var chain = r.chain || defaultChain();
     var problem = chainRangeProblem(chain, r.start, r.end);
-    if(problem){ addMessage("assistant", "I can't highlight that &mdash; " + problem); return; }
+    if(problem){ addMessage("assistant", problem); return; }
     await restoreFullStructure();
     try{
       await viewerInstance.visual.clearSelection();
@@ -1784,10 +1826,12 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       });
       var label = r.aa ? (titleCase(AA3_TO_NAME[r.aa]) + " " + r.start) : ("residue" + (r.start===r.end?"":"s") + " " + r.start + (r.start===r.end?"":"-"+r.end));
       var msg = "Highlighted <b>" + esc(label) + "</b> on chain <b>" + esc(chain) + "</b>.";
-      if(r.aa && !r.chain) msg += " <span class=\"hint\" style=\"display:block;margin-top:4px;\">Assumed chain " + esc(chain) + " (add e.g. 'chain B' if this residue is numbered on a different chain) &mdash; also note PDB residue numbering can differ from a paper's UniProt numbering for the same protein.</span>";
+      // Worth saying once, quietly: the chain was a guess, and PDB numbering is not always a
+      // paper's numbering. Not worth a paragraph.
+      if(r.aa && !r.chain) msg += ' <span class="more">Chain ' + esc(chain) + " assumed. PDB numbering can differ from a paper\u2019s.</span>";
       addMessage("assistant", msg);
     } catch(err){
-      addMessage("assistant", "Couldn't highlight that range  -  " + esc(err.message) + ".");
+      addMessage("assistant", "That range would not highlight \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -1796,14 +1840,14 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     var m = text.match(/chain\s+([a-z0-9])\b/i);
     var chain = m ? m[1].toUpperCase() : defaultChain();
     var problem = chainRangeProblem(chain, 1, 1);
-    if(problem){ addMessage("assistant", "I can't highlight that &mdash; " + problem); return; }
+    if(problem){ addMessage("assistant", problem); return; }
     await restoreFullStructure();
     try{
       await viewerInstance.visual.clearSelection();
       await viewerInstance.visual.select({ data: [{ auth_asym_id: chain, color: "#2dd4bf", focus: true }], nonSelectedColor: "#4b5563" });
       addMessage("assistant", "Highlighted chain <b>" + esc(chain) + "</b>.");
     } catch(err){
-      addMessage("assistant", "Couldn't highlight that chain  -  " + esc(err.message) + ".");
+      addMessage("assistant", "That chain would not highlight \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -1813,7 +1857,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     if(!entryFacts || entryFacts.chains.length < 2){
       var chain = defaultChain();
       await viewerInstance.visual.clearSelection();
-      addMessage("assistant", "One chain only \u2014 <b>" + esc(chain) + "</b> is already a single colour.");
+      addMessage("assistant", "One chain only \u2014 <b>" + esc(chain) + "</b> is already a single color.");
       return;
     }
     var data = entryFacts.chains.map(function(c, i){ return { auth_asym_id: c.chain, color: CHAIN_PALETTE[i % CHAIN_PALETTE.length] }; });
@@ -1824,7 +1868,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       // The rail down the right-hand side now carries the key, so saying it again here would
       // just be the same information in a less useful place.
     } catch(err){
-      addMessage("assistant", "Couldn't color by chain  -  " + esc(err.message) + ".");
+      addMessage("assistant", "Coloring by chain failed \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -1851,17 +1895,17 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   async function toggleWater(show){
     if(!need()) return;
     await viewerInstance.visual.visibility({ water: show });
-    addMessage("assistant", show ? "Showing water molecules." : "Hid water molecules.");
+    addMessage("assistant", show ? "Water on." : "Water off.");
   }
   async function toggleHet(show){
     if(!need()) return;
     await viewerInstance.visual.visibility({ het: show });
-    addMessage("assistant", show ? "Showing ligands / heteroatoms." : "Hid ligands / heteroatoms.");
+    addMessage("assistant", show ? "Ligands on." : "Ligands off.");
   }
   async function toggleSpin(spin){
     if(!need()) return;
     await viewerInstance.visual.toggleSpin(spin, false);
-    addMessage("assistant", spin ? "Spinning the structure  -  say 'stop' to freeze it." : "Stopped spinning.");
+    addMessage("assistant", spin ? "Spinning." : "Stopped.");
   }
   async function resetView(){
     if(!need()) return;
@@ -1882,20 +1926,20 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
 
   function answerFacts(text){
     if(!entryFacts){
-      addMessage("assistant", customDataActive ? "This is an uploaded file, so I don't have catalog facts for it  -  only PDB-loaded structures carry that metadata." : "Load a structure first and I can tell you about it.");
+      addMessage("assistant", customDataActive ? "A local file carries no catalogue facts \u2014 only entries loaded from the PDB do." : "Nothing on the bench yet.");
       return;
     }
     var f = entryFacts;
     if(/resolution/.test(text)){
-      addMessage("assistant", f.resolution ? "Resolution: <b>" + f.resolution.toFixed(2) + " Å</b> (" + esc(f.method) + ")." : "No resolution is recorded (method: " + esc(f.method) + ").");
+      addMessage("assistant", f.resolution ? "<b>" + f.resolution.toFixed(2) + " \u00c5</b>, by " + esc(f.method.toLowerCase()) + "." : "No resolution recorded \u2014 " + esc(f.method.toLowerCase()) + ".");
     } else if(/organism|species|from what/.test(text)){
-      addMessage("assistant", f.organisms.length ? "Source organism" + (f.organisms.length>1?"s":"") + ": <b>" + esc(f.organisms.join(", ")) + "</b>." : "No organism recorded.");
+      addMessage("assistant", f.organisms.length ? "From <b>" + esc(f.organisms.join(", ")) + "</b>." : "No organism recorded.");
     } else if(/method|technique|how was .* (solved|determined)/.test(text)){
-      addMessage("assistant", "Determined by <b>" + esc(f.method) + "</b>" + (f.resolution ? " at " + f.resolution.toFixed(2) + " Å" : "") + ".");
+      addMessage("assistant", "Solved by <b>" + esc(f.method.toLowerCase()) + "</b>" + (f.resolution ? " at " + f.resolution.toFixed(2) + " \u00c5" : "") + ".");
     } else if(/chain/.test(text)){
       addMessage("assistant", f.chains.length ? f.chains.length + " chain" + (f.chains.length>1?"s":"") + ": <b>" + f.chains.map(function(c){return esc(c.chain)+" ("+esc(titleCase(c.name))+")";}).join(", ") + "</b>." : "No polymer chain info available.");
     } else if(/ligand|inhibitor|drug|bound|compound/.test(text)){
-      addMessage("assistant", f.ligands.length ? "Bound ligands: <b>" + f.ligands.map(function(l){return esc(l.code)+"  -  "+esc(titleCase(l.name));}).join("; ") + "</b>." : "No non-water ligands are bound in this entry.");
+      addMessage("assistant", f.ligands.length ? f.ligands.map(function(l){ return "<b>" + esc(l.code) + "</b> " + esc(titleCase(l.name)); }).join(", ") + "." : "Nothing bound but water.");
     } else {
       var lig = primaryLigand(f);
       addMessage("assistant", "<b>" + esc(f.id) + "</b>: " + esc(titleCase(f.title.toLowerCase())) + ". " +
@@ -1948,7 +1992,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
 
     if(/^\/?help\b|what can you do|^commands?$/.test(low)){ showHelp(); return true; }
     if(/^(hi|hello|hey)\b/.test(low)){
-      addMessage("assistant", "Hi! Load a protein (left panel, or just tell me its name) and ask me to show you around it.");
+      addMessage("assistant", "Type a protein\u2019s name or a PDB code.");
       return true;
     }
     // Checked before any load short-circuit, so "open the designer" / "load the designer" opens
@@ -1999,7 +2043,11 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   async function runCommand(raw){
     var text = raw.trim();
     if(!text) return;
-    addMessage("user", esc(text));
+    // Whatever was on the line belonged to the last thing asked. Clearing it here means a
+    // command that answers by changing the structure (most of them) never leaves a stale
+    // sentence underneath the new one, and the opening tip goes the moment it is not needed.
+    said.hidden = true;
+    while(said.firstChild) said.removeChild(said.firstChild);
     if(dispatchKnownIntent(text)) return;
 
     // Nothing matched a known intent. Before falling back to "treat it as a protein name" (which
@@ -2016,7 +2064,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     var stripped = stripLoadVerb(text);
     if(stripped !== null) return searchAndLoad(stripped); // explicit lead verb -- trust it over the sentence heuristic below
     if(looksLikeLoadableName(text)) return searchAndLoad(text);
-    addMessage("assistant", "I'm not sure what you mean. Type 'help' to see what I can do.");
+    addMessage("assistant", "Not sure what that means. Type <b>help</b>.");
   }
 
   /* ============================== molecule designer ============================== */
@@ -2049,7 +2097,13 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       benchView.hidden = showDesigner;
       designerView.hidden = !showDesigner;
       drawBtn.setAttribute("aria-pressed", showDesigner ? "true" : "false");
-      if(showDesigner){ initMoleculeDesigner(); } else { askInput.focus(); }
+      if(showDesigner){
+        initMoleculeDesigner();
+        // The editor mounts its shadow root a frame or two after it is told to; poll briefly
+        // rather than guess a delay, and give up quietly if it never arrives.
+        var tries = 0;
+        var t = setInterval(function(){ if(dressSketcher() || ++tries > 40) clearInterval(t); }, 60);
+      } else { askInput.focus(); }
     }
     if(document.startViewTransition) document.startViewTransition(applyView);
     else applyView();
@@ -2167,6 +2221,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
         await designerViewer.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false }, visualStyle: "ball-and-stick", bgColor: currentViewerBg() }, true);
         syncViewerBg();
       }
+      hideAxisGizmo();
       designerViewerHint.hidden = true;
       designerCompareSection.hidden = !(currentPdbId || customDataActive);
     } catch(err){
@@ -2264,11 +2319,11 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     html += row("cLogP / ALogP", ours.logP.toFixed(2), ref.lit.logP.toFixed(2));
     html += row("Polar surface", ours.tpsa.toFixed(1), ref.lit.psa.toFixed(1) + " Å²");
     html += row("H-bond D / A", ours.hbd + " / " + ours.hba, ref.lit.hbd + " / " + ref.lit.hba);
-    html += '<div class="hint" style="margin-top:7px;"><b>Mechanism (ChEMBL):</b> ' + ref.mechanism + '</div>';
+    html += '<div class="note"><b>Mechanism:</b> ' + ref.mechanism + '</div>';
     if(ref.potency){
-      html += '<div class="hint" style="margin-top:5px;"><b>Known potency:</b> ' + ref.potency + '</div>';
+      html += '<div class="note"><b>Measured:</b> ' + ref.potency + '</div>';
     }
-    html += '<div class="hint" style="margin-top:7px;">This exact structure matches a known compound, so the "lit." values above are real measurements/calculations from the ChEMBL database, not a prediction &mdash; shown to sanity-check the OpenChemLib heuristic above against ground truth. A novel design you sketch yourself won\'t match anything here.</div>';
+    html += '<div class="note">These are real ChEMBL values, not predictions \u2014 a check on the heuristics above. Anything you invent yourself will not match a known compound.</div>';
     designerReference.innerHTML = html;
     designerReferenceSection.hidden = false;
   }
@@ -2280,9 +2335,9 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false } }, false);
       syncViewerBg();
       setDesignerView(false);
-      addMessage("assistant", "Added the designed molecule to the scene alongside the structure, for a rough size/shape comparison. It is just placed in the scene, not docked or aligned to the binding pocket &mdash; rotate around to compare by eye.");
+      addMessage("assistant", "Your molecule is in the scene beside the structure. Size and shape only \u2014 not docked, not aligned.");
     } catch(err){
-      addMessage("assistant", "Couldn't add the molecule to the protein view: " + esc(err.message));
+      addMessage("assistant", "The overlay failed \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -2400,7 +2455,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
         addNoBackendMessage();
       } else {
         dockStatus.textContent = "Docking failed: " + err.message;
-        addMessage("assistant", "Docking failed &mdash; " + esc(err.message) + ".");
+        addMessage("assistant", "The dock failed \u2014 " + esc(err.message) + ".");
       }
     } finally {
       dockBtn.disabled = false;
@@ -2484,12 +2539,12 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     try{
       await initMoleculeDesigner();
     } catch(err){
-      addMessage("assistant", "The molecule designer failed to start, so I can't dock " + esc(ligandName) + " automatically.");
+      addMessage("assistant", "The drawing tool would not start, so " + esc(ligandName) + " could not be built.");
       setDesignerView(false, true);
       return;
     }
     if(currentPdbId !== targetPdbId){
-      addMessage("assistant", "Stopped the dock into <b>" + esc(targetName) + "</b> &mdash; a different structure was loaded in the meantime.");
+      addMessage("assistant", "Dock into <b>" + esc(targetName) + "</b> abandoned \u2014 something else was loaded.");
       setDesignerView(false, true);
       return;
     }
@@ -2497,12 +2552,12 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     status("Building " + ligandName + " in three dimensions");
     await analyzeSketch();
     if(!lastDesignedSdf){
-      addMessage("assistant", "Couldn't generate a 3D structure for " + esc(ligandName) + ".");
+      addMessage("assistant", "No 3D structure could be built for " + esc(ligandName) + ".");
       setDesignerView(false, true);
       return;
     }
     if(currentPdbId !== targetPdbId){
-      addMessage("assistant", "Stopped the dock into <b>" + esc(targetName) + "</b> &mdash; a different structure was loaded in the meantime.");
+      addMessage("assistant", "Dock into <b>" + esc(targetName) + "</b> abandoned \u2014 something else was loaded.");
       setDesignerView(false, true);
       return;
     }
@@ -2542,7 +2597,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   async function runScreeningWorkflow(names){
     if(!need()) return;
     if(customDataActive || !currentPdbId){
-      addMessage("assistant", "Screening needs a protein loaded by PDB ID (not an uploaded file) with a bound ligand to center the search on.");
+      addMessage("assistant", "Screening needs a PDB entry with a bound ligand to center the search box on.");
       return;
     }
     var lig = primaryLigand(entryFacts);
@@ -2554,7 +2609,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     // Vina run per molecule, same as a single dock), so an unbounded list could tie up the server
     // for a very long time on one request chain.
     if(names.length > 8){
-      addMessage("assistant", "That's " + names.length + " candidates -- I'll screen the first 8 so this doesn't take forever. Ask again with the rest if you want more.");
+      addMessage("assistant", names.length + " candidates \u2014 screening the first 8. Ask again for the rest.");
       names = names.slice(0, 8);
     }
     var targetPdbId = currentPdbId;
@@ -2564,7 +2619,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     try{
       await initMoleculeDesigner();
     } catch(err){
-      addMessage("assistant", "The molecule designer failed to start, so I can't screen these.");
+      addMessage("assistant", "The drawing tool would not start, so nothing could be screened.");
       setDesignerView(false, true);
       return;
     }
@@ -2572,7 +2627,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     var results = [];
     for(var i = 0; i < names.length; i++){
       if(currentPdbId !== targetPdbId){
-        addMessage("assistant", "Stopped screening &mdash; a different structure was loaded in the meantime.");
+        addMessage("assistant", "Screening abandoned \u2014 something else was loaded.");
         setDesignerView(false, true);
         return;
       }
@@ -2608,7 +2663,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     }
 
     if(currentPdbId !== targetPdbId){
-      addMessage("assistant", "Finished screening, but a different structure is loaded now, so I'm not showing results for <b>" + esc(targetPdbId.toUpperCase()) + "</b>.");
+      addMessage("assistant", "Screening against <b>" + esc(targetPdbId.toUpperCase()) + "</b> finished after you loaded something else, so it was dropped.");
       setDesignerView(false, true);
       return;
     }
@@ -2619,28 +2674,35 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     lastScreenResults = ok;
 
     if(!ok.length){
-      addMessage("assistant", "None of those docked successfully: " +
+      addMessage("assistant", "None of them docked \u2014 " +
         failed.map(function(r){ return esc(r.name) + " (" + esc(r.error) + ")"; }).join("; ") + ".");
       return;
     }
 
-    var bubble = addMessage("assistant", "Screened " + results.length + " candidate" + (results.length > 1 ? "s" : "") +
-      " against the <b>" + esc(lig.code) + "</b> pocket, ranked by predicted affinity (most negative = tightest predicted fit). Click a row to view that pose.");
-    ok.forEach(function(r, i){
-      var row = document.createElement("div");
-      row.className = "risk-row screen-row";
-      row.style.cursor = "pointer";
-      row.innerHTML = '<span>' + (i + 1) + '. ' + esc(r.name) + '</span><span class="v mono">' + r.affinity.toFixed(2) + ' kcal/mol' +
-        (r.ligandEfficiency !== null ? ' &middot; LE ' + r.ligandEfficiency.toFixed(2) : '') + '</span>';
-      row.addEventListener("click", function(){ showScreenPose(i); });
-      bubble.appendChild(row);
-    });
-    var note = document.createElement("div");
-    note.className = "hint";
-    note.style.marginTop = "7px";
-    note.innerHTML = "LE = ligand efficiency (score per heavy atom). These are Vina docking scores, not validated binding affinities -- useful for ranking these candidates against each other, not for absolute potency claims." +
-      (failed.length ? "<br>Couldn't dock: " + failed.map(function(r){ return esc(r.name); }).join(", ") + "." : "");
-    bubble.appendChild(note);
+    // A ranked table is a sheet, not a sentence. The line says who won; the sheet lists the
+    // field, and each row there loads that pose onto the bench.
+    lastResultHtml = '<h2>' + esc(ok[0].name) + '</h2>' +
+      '<p class="lede">best of ' + results.length + ' against the ' + esc(lig.code) +
+      ' pocket of ' + esc(targetPdbId.toUpperCase()) + '.</p>' +
+      ok.map(function(r, i){
+        return '<button class="pose" data-pose="' + i + '"><span class="n">' + (i + 1) + "&nbsp; " + esc(r.name) +
+          '</span><span>' + r.affinity.toFixed(2) +
+          (r.ligandEfficiency !== null ? "&nbsp; / &nbsp;" + r.ligandEfficiency.toFixed(2) + " per atom" : "") + "</span></button>";
+      }).join("") +
+      '<div class="note">kcal/mol, then ligand efficiency (score per heavy atom, so sizes compare fairly). ' +
+      'Vina scores rank fits; they are not measured affinities.' +
+      (failed.length ? " Would not dock: " + failed.map(function(r){ return esc(r.name); }).join(", ") + "." : "") +
+      "</div>";
+
+    var sb = addMessage("assistant", "<b>" + esc(ok[0].name) + "</b> won at " + ok[0].affinity.toFixed(2) +
+      " kcal/mol, out of " + results.length + ".");
+    addExampleChips(sb, [{ label: "the field", value: 1 }], openResult);
+  }
+
+  // One listener on the sheet, not one per row: the rows are rebuilt on every screen.
+  function onPosePick(e){
+    var row = e.target.closest("[data-pose]");
+    if(row) showScreenPose(parseInt(row.dataset.pose, 10));
   }
 
   async function showScreenPose(idx){
@@ -2654,10 +2716,11 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       lastDockedComplexPdb = r.complexPdb;
       lastDockedPoseChain = r.poseChain;
       lastDockedForPdbId = currentPdbId;
-      setPocketFocus(true);
-      addMessage("assistant", "Showing the docked pose for <b>" + esc(r.name) + "</b> (" + r.affinity.toFixed(2) + " kcal/mol). Ask to 'show the binding pocket' for residue/H-bond detail.");
+      setSheet(false);
+      await showPocket("");
+      addMessage("assistant", "<b>" + esc(r.name) + "</b>, " + r.affinity.toFixed(2) + " kcal/mol.");
     } catch(err){
-      addMessage("assistant", "Couldn't show that pose &mdash; " + esc(err.message) + ".");
+      addMessage("assistant", "That pose would not draw \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -2677,7 +2740,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       { label: "whole structure", hint: "exit the pocket", run: function(){ restoreFullStructure(); } },
       { label: inDesigner ? "back to the structure" : "draw a molecule", hint: "D", run: function(){ setDesignerView(!inDesigner); } },
       { label: isLight ? "dark" : "light", hint: "T", run: function(){ themeBtn.click(); } },
-      { label: "fit in view", hint: "0", run: function(){ resetView(); } },
+      { label: "fit in view", hint: "space", run: function(){ resetView(); } },
       { label: "color by chain", hint: "H", run: function(){ runCommand("color by chain"); } },
       { label: "ribbon", hint: "C", run: function(){ runCommand("cartoon"); } },
       { label: "sticks", hint: "B", run: function(){ runCommand("ball and stick"); } },
@@ -2788,6 +2851,8 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     }
   });
   sheetClose.addEventListener("click", function(){ setSheet(false); whoId.focus(); });
+  // Delegated once, because the sheet's contents are rebuilt on every screening run.
+  sheetBody.addEventListener("click", onPosePick);
 
   /* ============================== foot marks ============================== */
   namesBtn.addEventListener("click", function(){
@@ -2900,7 +2965,9 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       return;
     }
     var k = e.key.toLowerCase();
-    if(k === "0"){ e.preventDefault(); railLeft.querySelector('[data-cmd="reset"]').click(); return; }
+    if(e.key === " " && !(document.activeElement && document.activeElement.tagName === "BUTTON")){
+      e.preventDefault(); railLeft.querySelector('[data-cmd="reset"]').click(); return;
+    }
     if(k === "t"){ e.preventDefault(); themeBtn.click(); return; }
     if(k === "o"){ e.preventDefault(); openBtn.click(); return; }
     if(k === "d"){ e.preventDefault(); drawBtn.click(); return; }
@@ -2925,6 +2992,45 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     else if(e.key === "Enter"){ e.preventDefault(); var item = paletteShown[paletteActiveIndex]; if(item) runPaletteItem(item); }
     else if(e.key === "Escape"){ e.preventDefault(); closePalette(); }
   });
+
+  /* ============================== the sketch surface ============================== */
+  // OpenChemLib paints two canvases into a shadow root: a 46px tool strip, then the drawing
+  // area. The strip ships in saturated red and blue, which would be the only loud chrome in the
+  // app, so it is drained to grey and dimmed until you reach for it. The drawing area stays
+  // light in both themes on purpose -- it is a sheet of paper, and a structure drawn on paper
+  // keeps its conventional colours (red oxygen, blue nitrogen) instead of being inverted into
+  // chemically wrong ones.
+  var sketcherDressed = false;
+  function dressSketcher(){
+    if(sketcherDressed) return true;
+    var box = sketcherHost.querySelector("[data-openchemlib-canvas-editor]");
+    if(!box || !box.shadowRoot) return false;
+    box.style.background = "#f1efea";
+    var strip = box.shadowRoot.querySelector("canvas");
+    if(!strip) return false;
+    strip.style.transition = "opacity .18s var(--settle), filter .18s var(--settle)";
+    strip.style.filter = "grayscale(1) contrast(1.08)";
+    strip.style.opacity = ".5";
+    strip.addEventListener("pointerenter", function(){ strip.style.opacity = "1"; });
+    strip.addEventListener("pointerleave", function(){ strip.style.opacity = ".5"; });
+    sketcherDressed = true;
+    return true;
+  }
+
+  /* ============================== fitting the window ============================== */
+  // The canvas is the window, so a resize changes the framing, not just the pixel count --
+  // a structure framed for a wide window hangs off both edges of a narrow one. Debounced,
+  // because a drag fires this continuously.
+  var refitTimer = null;
+  function scheduleRefit(){
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(function(){
+      if(!pocketModeActive && benchView.hidden === false) fitCamera();
+      askInput.placeholder = window.innerWidth < 560 ? "a protein, a pocket" : "a protein, a pocket, a docking run";
+    }, 220);
+  }
+  window.addEventListener("resize", scheduleRefit);
+  scheduleRefit();
 
   /* ============================== first light ============================== */
   // There is no splash and no prompt box. The bench opens with something real already on it --
@@ -2957,6 +3063,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     initViewer();
     markCurrentStyle(DEFAULT_FULL_VIEW_STYLE);
     openSomething().then(function(){
+      setTimeout(function(){ if(!pocketModeActive) fitCamera(); }, 350);
       // One line, once, and only while nothing else has anything to say. It is the only
       // instruction anywhere in the app, and it leaves as soon as you do anything at all.
       if(said.hidden){
