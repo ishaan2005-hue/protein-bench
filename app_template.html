@@ -158,7 +158,6 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
 .part:hover,.part:focus-visible{ color:var(--ink) }
 .part:focus-visible{ outline:none; border-bottom-color:var(--ink) }
 .part.on{ color:var(--ink) }
-.part-note{ font-size:9.5px; color:var(--quiet); letter-spacing:.02em; margin-bottom:5px; text-align:right }
 .rail-right .gap{ height:14px }
 
 /* ==================== the sentence ==================== */
@@ -227,8 +226,6 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
 .fact .v{ color:var(--ink); word-break:break-word }
 .fact .v.prose{ font-family:var(--sans); font-size:12px }
 .fact a{ color:var(--ink); text-underline-offset:3px }
-.sheet-sec{ margin-top:19px }
-.sheet-sec > .lbl{ font-size:10px; color:var(--quiet); letter-spacing:.06em; margin-bottom:7px }
 .hit{
   display:block; width:100%; text-align:left; padding:6px 0; border-top:1px solid var(--hair);
   cursor:pointer; font-size:11.5px; color:var(--quiet); transition:color .14s var(--settle);
@@ -339,8 +336,6 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
 /* The one number worth animating: a docking score counts up to where it lands, so you watch it
    settle rather than find it already there. Everything else just appears. */
 .hero-score{ font-family:var(--mono); font-size:19px; font-weight:500; color:var(--ink); letter-spacing:.01em }
-.screen-row{ cursor:pointer }
-.screen-row:hover .v{ text-decoration:underline; text-underline-offset:3px }
 .said .chip + .chip{ margin-left:0 }
 
 /* ==================== small screens ==================== */
@@ -425,7 +420,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       <label class="unseen" for="ask">Ask for a protein, a pocket, or a docking run</label>
       <input id="ask" type="text" spellcheck="false" placeholder="a protein, a pocket, a docking run">
     </form>
-    <div class="rail-foot" id="railFoot">
+    <div class="rail-foot">
       <button class="mark" id="namesBtn" type="button" aria-pressed="false" aria-label="Name every control">
         <svg viewBox="0 0 24 24"><path d="M9.2 9a2.9 2.9 0 1 1 3.6 2.9c-.6.2-1 .8-1 1.5v.7"/><circle cx="11.8" cy="17.6" r=".9" fill="currentColor" stroke="none"/></svg>
         <span class="tip"><b>name everything</b><i>?</i></span>
@@ -1261,8 +1256,6 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // addMessage keeps its old signature so every call site (roughly sixty of them, scattered
   // through loading, docking and screening) still works unchanged -- only where the words land
   // has changed. A "user" message is not echoed: you just typed it, you know what it said.
-  function archiveLatestTurn(){ /* nothing is archived -- see above */ }
-
   function addMessage(role, html, opts){
     if(role === "user"){ return document.createElement("div"); }
     while(said.firstChild) said.removeChild(said.firstChild);
@@ -2009,6 +2002,12 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     // literal word "pocket", which would otherwise match that branch first.
     var screenCmd = parseScreenCommand(text);
     if(screenCmd){ runScreeningWorkflow(screenCmd); return true; }
+    // Before the pocket keyword, because "exit the pocket" contains it. The finder offers
+    // "whole structure" as a command, so the same words typed here have to mean the same thing
+    // rather than being sent off to RCSB as the name of a protein.
+    if(/^(whole|full|entire)( structure)?$|exit (the )?pocket|leave (the )?pocket|zoom out|back out|unfocus|show (me )?(the )?(whole|full|entire) (structure|protein)/.test(low)){
+      restoreFullStructure(); return true;
+    }
     if(/pocket|active site|binding site|where.*bind/.test(low)){ showPocket(text); return true; }
     if(/^stop\b|stop (spin|rotat)|freeze/.test(low)){ toggleSpin(false); return true; }
     if(/\bspin\b|\brotate\b/.test(low)){ toggleSpin(true); return true; }
