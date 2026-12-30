@@ -4,762 +4,533 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Protein Bench</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;800&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Martian+Mono:wght@400;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500&family=Archivo:ital,wght@0,400;0,500;1,400&display=swap">
 <script>
 // Runs before any stylesheet paints, so the right theme is on screen from the first frame --
-// a deferred (non-head, non-sync) check would show the wrong theme for one visible frame first.
+// a deferred check would show the wrong one for a visible frame first.
 (function(){
   try{
     var saved = localStorage.getItem("pb-theme");
-    var theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-    document.documentElement.setAttribute("data-theme", theme);
-  }catch(e){ /* localStorage/matchMedia unavailable (e.g. privacy mode) -- default dark stays */ }
+    document.documentElement.setAttribute("data-theme",
+      saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  }catch(e){ /* privacy mode: the light default in :root stands */ }
 })();
 </script>
 <style>
-/* Layout concept: three-pane lab bench  -  load/facts rail, 3D stage, conversational
-   command console  -  each scrolling independently in one fixed viewport on desktop,
-   stacking into a single scrollable column on phone. */
+/* Protein Bench.
+   One bench, one specimen. The 3D canvas IS the page: it is painted the same colour as
+   everything around it, so the structure floats on the bench with no frame, no panel and
+   no card. Chrome lives at the four edges and never covers the middle.
+
+   Colour belongs to the molecule. The viewer already speaks in colour -- element colours,
+   teal for the ligand, magenta/green for donor/acceptor, one hue per chain -- so every
+   value below is grey. Three of them. If something on screen is coloured, it is data.
+
+   Type is mono-first because nearly every word here is an identifier or a measurement:
+   4TVG, Tyr385, 2.18 Angstrom, -8.6 kcal/mol, chain B. Sentences are rare enough to be
+   the exception, and get the sans.
+
+   One law of motion: resolution. Things arrive out of focus and sharpen, the way electron
+   density becomes a model. Nothing fades up from below. */
+
 :root{
-  /* "precision instrument" theme: cool graphite (not pure black), hairline edges, one confident
-     flat accent (instrument-amber -- the indicator-lamp color on lab/avionics equipment) used only
-     as a solid fill or text color, NEVER as a glow or gradient. Motion (see the keyframes below)
-     is reserved for real state changes -- a structure loading, a score settling -- not ambient
-     decoration; see js-theme-toggle and the .scan-sweep / .resolve-in rules for where it's used. */
-  --bg:#0a0b0d; --surface:#16181c; --surface-2:#1d2024; --border:#2b2f35;
-  --surface-glass:rgba(22,24,28,.82);
-  --fg:#eceef0; --fg-muted:#878d96;
-  --accent:#ffb020; --accent-fg:#1a1200; --accent-soft:#ffb02020;
-  --danger:#e5484d; --danger-soft:#e5484d1a;
-  --font-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
-  --font-hero:'Unbounded',var(--font-display);
-  --font-body:'Inter',ui-sans-serif,system-ui,sans-serif;
-  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --font-mono-hero:'Martian Mono',var(--font-mono);
-  --ease-out:cubic-bezier(.2,.7,.3,1);
-  --ease-mech:cubic-bezier(.65,0,.35,1);
-  --radius-panel:10px; --radius-control:7px;
-  color-scheme:dark;
-}
-html[data-theme="light"]{
-  /* a real second palette, not an inverted dark theme -- cool neutral (not warm/cream, which
-     reads as a different, already-cliche direction), with the accent deepened for AA contrast
-     as text on a light surface rather than reused verbatim from the dark theme. */
-  --bg:#f5f6f7; --surface:#ffffff; --surface-2:#eef0f2; --border:#d9dce1;
-  --surface-glass:rgba(255,255,255,.82);
-  --fg:#14161a; --fg-muted:#5b6069;
-  --accent:#a8600a; --accent-fg:#fff8ef; --accent-soft:#a8600a17;
-  --danger:#c82f35; --danger-soft:#c82f3514;
+  --bench:#c8cdcf;        /* a photographic grey card -- what you put behind a specimen */
+  --ink:#0f1618;          /* cold near-black */
+  --quiet:#5f6c70;        /* everything secondary */
+  --hair:#0f161826;       /* the one rule weight */
+  --veil:#c8cdcfe8;       /* bench, barely see-through, for the few surfaces that overlap */
+  --heavy:1;              /* stroke multiplier: the mark thickens where it is in use */
+  --mono:'Azeret Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Archivo',ui-sans-serif,system-ui,sans-serif;
+  --settle:cubic-bezier(.22,.68,.26,1);
   color-scheme:light;
 }
-@keyframes fade-in-up{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
-@keyframes boot-fade{ to{ opacity:0; visibility:hidden; } }
-/* one-time signature moments -- never looped, never ambient (see frontend-design guidance: one
-   orchestrated moment beats scattered effects). Each is triggered by a real state change in JS
-   (a structure finishing loading, the boot splash mounting) and runs once. */
-@keyframes draw-in{ from{ stroke-dashoffset:var(--dash,64); } to{ stroke-dashoffset:0; } }
-@keyframes scan-sweep-once{ from{ transform:translateY(-100%); opacity:.9; } 85%{ opacity:.9; } to{ transform:translateY(2200%); opacity:0; } }
-/* a literal "resolving into focus" -- deliberately not animating font-variation-settings for this,
-   since the Inter files requested above are static weight instances, not the variable font with
-   that axis exposed, so it would silently no-op; blur/opacity/letter-spacing are universally
-   animatable and read as the same "coming into focus" moment either way. */
-@keyframes resolve-in{ from{ opacity:0; filter:blur(3px); letter-spacing:.02em; } to{ opacity:1; filter:blur(0); letter-spacing:0; } }
+html[data-theme="dark"]{
+  --bench:#191d1f; --ink:#e9eef0; --quiet:#8d9a9e; --hair:#e9eef024; --veil:#191d1fe8;
+  color-scheme:dark;
+}
+
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;margin:0;overflow:hidden}
 body{
-  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-body);
-  font-size:14px; line-height:1.45;
+  background:var(--bench); color:var(--ink);
+  font-family:var(--mono); font-size:12px; font-weight:400;
+  -webkit-font-smoothing:antialiased;
 }
-::selection{background:var(--accent-soft)}
-button{font-family:inherit}
-.app{
-  height:100%; min-height:100%; display:flex; flex-direction:column;
-  opacity:1; transform:scale(1); transition:opacity .55s ease .1s, transform .55s var(--ease-out) .1s;
-}
-.app.app-pending{ opacity:0; transform:scale(.97); pointer-events:none; }
-@media (min-width:860px){ .app{ height:100dvh; } }
-@media (prefers-reduced-motion:reduce){ .app{ transition:none; } }
+::selection{background:var(--ink);color:var(--bench)}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ---------- topbar ---------- */
-.topbar{
-  flex:none; display:flex; align-items:center; gap:14px; position:relative; z-index:2;
-  padding-block:10px; padding-left:max(16px,env(safe-area-inset-left,0px));
-  padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-top:max(10px, env(safe-area-inset-top,0px));
-  border-bottom:1px solid var(--border); background:var(--surface-glass);
-  backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
-}
-.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-hero); font-weight:600; font-size:15px; letter-spacing:-.005em;}
-.brand-text{ color:var(--fg); }
-.brand-mark{ width:24px; height:24px; flex:none; display:block; }
-.brand-mark .nucleus{ fill:var(--accent); }
-.brand-mark .orbit{ fill:none; stroke-width:1.1; }
-.brand-mark .orbit-a, .brand-mark .orbit-b, .brand-mark .orbit-c{ stroke:var(--fg-muted); opacity:.55; }
-.brand-mark .electron{ r:1.5; fill:var(--fg-muted); }
-.status-dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); flex:none; }
-.current-entry{
-  display:flex; align-items:baseline; gap:8px; font-family:var(--font-mono);
-  color:var(--fg-muted); font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
-}
-.current-entry b{color:var(--fg); font-size:13px; letter-spacing:.04em}
-.current-entry.is-fresh{ animation:resolve-in .5s var(--ease-mech) both; }
-.topbar-spacer{flex:1}
-.theme-toggle{
-  flex:none; width:32px; height:32px; border-radius:var(--radius-control); border:1px solid var(--border);
-  background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
-  cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
-}
-.theme-toggle:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
-.theme-toggle svg{ width:16px; height:16px; }
-.theme-toggle .sun{ display:none; }
-html[data-theme="light"] .theme-toggle .sun{ display:block; }
-html[data-theme="light"] .theme-toggle .moon{ display:none; }
-.mobile-tabs{display:none; gap:6px}
-.mobile-tabs button{
-  border:1px solid var(--border); background:var(--surface-2); color:var(--fg-muted);
-  padding:6px 11px; border-radius:var(--radius-control); font-size:12.5px; font-weight:500; cursor:pointer;
-}
-.mobile-tabs button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+/* ---- the one law: resolution ---- */
+@keyframes resolve{ from{ opacity:0; filter:blur(7px); } to{ opacity:1; filter:blur(0); } }
+@keyframes resolve-up{ from{ opacity:0; filter:blur(5px); transform:translateY(3px); } to{ opacity:1; filter:blur(0); transform:none; } }
+.resolving{ animation:resolve .5s var(--settle) both; }
 
-/* ---------- layout grid ---------- */
-.layout{ flex:1; min-height:0; display:grid; grid-template-columns:272px 1fr 320px; }
-.layout[hidden]{ display:none; }
-@media (max-width:1180px){ .layout{ grid-template-columns:252px 1fr 290px; } }
-@media (max-width:859px){
-  .layout{ display:flex; flex-direction:column; flex:none; }
-  .app{ overflow-y:auto; }
+/* ==================== the bench ==================== */
+.bench{ position:fixed; inset:0; background:var(--bench); }
+.bench[hidden]{ display:none }
+.stage{ position:absolute; inset:0; }
+.stage canvas{ display:block }
+
+/* Mol*'s own furniture -- its button strip, PDBe badge, animation bar and hover toast -- is
+   built for a page that looks nothing like this one. The plugin's own options take out some of
+   it; these take out the rest, so the canvas is only ever the specimen. (The axis gizmo is drawn
+   inside the canvas, not in the DOM, so it is switched off in syncViewerBg instead.) */
+.stage .msp-viewport-controls,.stage .msp-viewport-controls-buttons,.stage .msp-pdbe-link,.stage .msp-highlight-toast-wrapper,
+.stage .msp-viewport-top-left-controls,.stage .pdbemolstar-viewport-top-center-controls,
+.stage .msp-animation-viewport-controls,.stage .msp-background-tasks,
+.stage .msp-hover-box-wrapper,.stage .msp-left-panel-controls,.stage .msp-logo{ display:none !important }
+.stage ::-webkit-scrollbar{ width:0;height:0 }
+
+/* ==================== marks ==================== */
+/* Every control in this app is a mark: a hairline drawn in the same stroke as the bonds on
+   the stage, with no box, no fill, no radius and no label. It thickens when you point at it
+   and thickens again while whatever it does is on -- the pen bears down on what is in use. */
+button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap-highlight-color:transparent }
+.mark{
+  position:relative; width:30px; height:30px; color:var(--quiet);
+  transition:color .16s var(--settle);
+}
+.mark svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;
+  stroke-width:calc(1.3px * var(--heavy)); transition:stroke-width .16s var(--settle) }
+.mark:hover,.mark:focus-visible{ color:var(--ink); --heavy:1.5 }
+.mark[aria-pressed="true"]{ color:var(--ink); --heavy:1.95 }
+.mark:active{ --heavy:2.3 }
+.mark:disabled{ opacity:.3; cursor:default; --heavy:1 }
+/* a register mark, the kind printed in a film corner, instead of a focus ring */
+.mark:focus-visible::before{
+  content:""; position:absolute; left:1px; bottom:1px; width:7px; height:7px;
+  border-left:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink);
 }
 
-.pane{ min-height:0; display:flex; flex-direction:column; }
-.pane-scroll{ flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:14px; }
+/* ---- names, only when asked for ---- */
+/* Nothing on the bench is labelled. Point at a mark and it says what it is; press ? and
+   they all say it at once. The name carries its key, so the keyboard is learnable. */
+.tip{
+  position:absolute; white-space:nowrap; pointer-events:none;
+  font-size:10.5px; letter-spacing:.01em; color:var(--ink); background:var(--veil);
+  padding:3px 6px; opacity:0; visibility:hidden; transition:opacity .13s var(--settle);
+  z-index:6;
+}
+.tip b{ font-weight:400 }
+.tip i{ font-style:normal; color:var(--quiet); margin-left:7px }
+.mark:hover .tip,.mark:focus-visible .tip,body.named .tip{ opacity:1; visibility:visible }
+.rail-left .tip{ left:34px; top:50%; transform:translateY(-50%) }
+.rail-foot .tip{ right:2px; bottom:34px }
+/* nth-of-type, not nth-child: the hidden file input is a child of this rail too */
+.rail-foot button:nth-of-type(2) .tip{ bottom:51px }
+.rail-foot button:nth-of-type(3) .tip{ bottom:68px }
+.rail-foot button:nth-of-type(4) .tip{ bottom:85px }
 
-.rail{ border-right:1px solid var(--border); background:var(--surface); }
-.chatpane{ border-left:1px solid var(--border); background:var(--surface); }
-@media (max-width:859px){
-  .rail{ border-right:none; border-bottom:1px solid var(--border); }
-  .chatpane{ border-left:none; border-top:1px solid var(--border); }
-  .rail.tab-hidden, .chatpane.tab-hidden{ display:none; }
-  .rail .pane-scroll, .chatpane .pane-scroll{ max-height:none; }
+/* ==================== identity, top left ==================== */
+.who{ position:fixed; top:18px; left:20px; z-index:4; max-width:min(46ch,46vw) }
+.who-id{
+  font-family:var(--mono); font-size:25px; font-weight:500; letter-spacing:.05em;
+  color:var(--ink); line-height:1; display:block; cursor:pointer;
+  transition:opacity .16s var(--settle);
 }
+.who-id:hover,.who-id:focus-visible{ opacity:.6 }
+.who-id:focus-visible{ outline:none; text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:1.5px }
+.who-sub{
+  margin-top:7px; font-family:var(--sans); font-size:12px; line-height:1.45; color:var(--quiet);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.who-meta{ margin-top:4px; font-size:10.5px; letter-spacing:.04em; color:var(--quiet) }
+.who-meta span + span::before{ content:"   " }
 
-.stage{ position:relative; min-width:0; background:var(--bg); }
-.stage-viewer{ position:absolute; inset:0; }
-@media (max-width:859px){ .stage{ height:46vh; min-height:300px; flex:none; } }
+/* ==================== left rail: how to look at it ==================== */
+.rail-left{ position:fixed; left:12px; top:50%; transform:translateY(-50%); z-index:4;
+  display:flex; flex-direction:column; gap:1px }
 
-/* ---------- full-screen stage (desktop): the loaded structure fills the whole viewport, with the
-   facts panel and the ask bar floating on top instead of eating into it as fixed grid columns.
-   This block must come after the base .stage rule above so position:absolute isn't clobbered. ---------- */
-@media (min-width:860px){
-  .layout{ display:block; position:relative; }
-  .stage{ position:absolute; inset:0; }
-  .rail{
-    position:absolute; top:12px; left:12px; bottom:12px; width:280px; z-index:25;
-    border:1px solid var(--border); border-radius:var(--radius-panel); overflow:hidden;
-    background:var(--surface-glass); backdrop-filter:blur(14px) saturate(1.1); -webkit-backdrop-filter:blur(14px) saturate(1.1);
-    box-shadow:0 20px 50px -24px rgba(0,0,0,.55);
-    transform:translateX(calc(-100% - 28px)); transition:transform .3s var(--ease-out);
-  }
-  .rail.rail-open{ transform:translateX(0); }
-  .chatpane{
-    position:absolute; left:50%; bottom:20px; transform:translateX(-50%);
-    width:min(560px, calc(100% - 32px)); max-height:min(60vh, 520px); z-index:25;
-    border:1px solid var(--border); border-radius:var(--radius-panel); overflow:hidden;
-    background:var(--surface-glass); backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
-    box-shadow:0 14px 36px -18px rgba(0,0,0,.5);
-  }
+/* ==================== right rail: what it is made of ==================== */
+/* The only coloured thing in the chrome, and only because the colour is the chain's own
+   colour on the stage -- a 2px tick under the letter, matching what you are looking at. */
+.rail-right{
+  position:fixed; right:16px; top:50%; transform:translateY(-50%); z-index:4;
+  display:flex; flex-direction:column; align-items:flex-end; gap:2px;
 }
-@media (prefers-reduced-motion:reduce){ .rail{ transition:none; } }
+.part{
+  font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--quiet);
+  padding:2px 0 3px; text-align:right; position:relative;
+  border-bottom:2px solid transparent; cursor:pointer;
+  transition:color .16s var(--settle);
+}
+.part:hover,.part:focus-visible{ color:var(--ink) }
+.part:focus-visible{ outline:none; border-bottom-color:var(--ink) }
+.part.on{ color:var(--ink) }
+.part-note{ font-size:9.5px; color:var(--quiet); letter-spacing:.02em; margin-bottom:5px; text-align:right }
+.rail-right .gap{ height:14px }
 
-/* ---------- controls ---------- */
-.section-label{
-  font-family:var(--font-body); font-weight:600; font-size:12.5px;
-  color:var(--fg-muted); margin:0 0 8px;
+/* ==================== the sentence ==================== */
+/* The app says something only when it has something to say, one line at a time, above the
+   rule and never on top of the specimen. Click it to send it away. */
+.said{
+  position:fixed; left:20px; right:20px; bottom:54px; z-index:5;
+  font-family:var(--sans); font-size:12.5px; line-height:1.5; color:var(--ink);
+  max-width:72ch; cursor:pointer; animation:resolve-up .4s var(--settle) both;
 }
-.field-row{ display:flex; gap:8px; }
-input[type="text"], textarea{
-  font-family:var(--font-body); font-size:13.5px; color:var(--fg); background:var(--surface-2);
-  border:1px solid var(--border); border-radius:var(--radius-control); padding:9px 11px; width:100%;
-  transition:border-color .15s ease;
+.said[hidden]{ display:none }
+.said b{ font-family:var(--mono); font-weight:500; letter-spacing:.03em }
+.said i{ font-style:italic; color:var(--quiet) }
+.said a{ color:var(--ink); text-underline-offset:3px }
+.said .more{ display:block; margin-top:5px; color:var(--quiet); font-size:11.5px }
+.said .chip{
+  font-family:var(--mono); font-size:11px; letter-spacing:.03em; color:var(--quiet);
+  border-bottom:1px solid var(--hair); margin-right:12px; cursor:pointer; display:inline-block; margin-top:6px;
 }
-input[type="text"]:focus, textarea:focus{
-  outline:none; border-color:var(--accent);
-}
-.btn{
-  border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
-  border-radius:var(--radius-control); padding:9px 13px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
-  transition:border-color .15s ease, background .15s ease;
-}
-.btn:hover{ border-color:#3a3d42; background:#24262a; }
-.btn:active{ transform:scale(.98); }
-.btn-primary{
-  background:var(--accent); color:var(--accent-fg); border-color:var(--accent);
-}
-.btn-primary:hover{ filter:brightness(1.08); background:var(--accent); border-color:var(--accent); }
-.btn-block{ width:100%; }
-.hint{ font-size:11.5px; color:var(--fg-muted); line-height:1.4; }
+.said .chip:hover{ color:var(--ink); border-bottom-color:var(--ink) }
+.said .score{ font-family:var(--mono); font-size:19px; font-weight:500; letter-spacing:.01em }
 
-/* compact stat tiles: short label/value pairs shown as a scannable grid instead of a long list */
-.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.stat-tile{
-  border:1px solid var(--border); border-radius:var(--radius-panel); padding:9px 10px; background:var(--surface-2);
-  display:flex; flex-direction:column; gap:3px; min-width:0;
+/* ==================== the line: ask + the last three marks ==================== */
+.line{
+  position:fixed; left:0; right:0; bottom:0; z-index:5; height:42px;
+  display:flex; align-items:center; gap:10px; padding:0 14px 0 20px;
+  border-top:1px solid var(--hair); background:var(--veil);
+  backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
 }
-.stat-tile .k{ font-size:10.5px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.06em; }
-.stat-tile .v{ font-family:var(--font-mono); font-size:13.5px; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ask{ flex:1; display:flex; align-items:center; gap:9px; min-width:0 }
+.ask svg{ width:13px; height:13px; flex:none; fill:none; stroke:var(--quiet); stroke-width:1.3px; stroke-linecap:round }
+.ask input{
+  all:unset; flex:1; min-width:0; font-family:var(--mono); font-size:12px; color:var(--ink);
+  letter-spacing:.01em; line-height:42px;
+}
+.ask input::placeholder{ color:var(--quiet); opacity:1 }
+.ask:focus-within svg{ stroke:var(--ink) }
+.rail-foot{ display:flex; align-items:center; gap:1px; flex:none }
 
-/* drug-likeness radar: a quick "shape" of the molecule against Lipinski/Veber guideline limits,
-   sitting above the precise stat-tile numbers rather than replacing them -- the exact values still
-   matter for real medchem use, the radar is just a faster first read. */
-.props-radar{ display:flex; justify-content:center; padding:4px 0 10px; }
-.props-radar svg{ width:100%; max-width:230px; height:auto; overflow:visible; }
-.props-radar .radar-grid{ fill:none; stroke:var(--border); stroke-width:1; }
-.props-radar .radar-guideline{ fill:none; stroke:var(--fg-muted); stroke-width:1; stroke-dasharray:2.5 3; opacity:.8; }
-.props-radar .radar-shape{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.6; stroke-linejoin:round; }
-.props-radar .radar-label{ font-size:8.5px; font-family:var(--font-body); fill:var(--fg-muted); }
+/* ==================== the sheet: everything else, on demand ==================== */
+/* Facts, matches and the rest are not on the bench. They slide over the left third only
+   when you ask the identity for them, and leave the moment you are done. */
+.sheet{
+  position:fixed; top:0; bottom:42px; left:0; width:min(372px,86vw); z-index:7;
+  background:var(--veil); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-right:1px solid var(--hair);
+  padding:17px 20px 20px; overflow-y:auto; scrollbar-width:thin;
+  animation:sheet-in .34s var(--settle) both;
+}
+@keyframes sheet-in{ from{ transform:translateX(-10px); opacity:0; filter:blur(4px) } to{ transform:none; opacity:1; filter:blur(0) } }
+.sheet[hidden]{ display:none }
+.sheet::-webkit-scrollbar{ width:3px }
+.sheet::-webkit-scrollbar-thumb{ background:var(--hair) }
+.sheet-close{ position:absolute; top:13px; right:13px }
+.sheet h2{
+  font-family:var(--mono); font-size:19px; font-weight:500; letter-spacing:.05em;
+  margin:0 0 3px;
+}
+.sheet .lede{ font-family:var(--sans); font-size:12px; line-height:1.5; color:var(--quiet); margin:0 0 17px; max-width:40ch }
+/* A fact is a row, not a tile. The value is the point, so it is the mono and it is the ink;
+   the name of the fact sits quietly to its left and never takes a capital it hasn't earned. */
+.fact{ display:grid; grid-template-columns:8.5em 1fr; gap:10px; padding:5px 0; border-top:1px solid var(--hair);
+  font-size:11.5px; line-height:1.5 }
+.fact:first-of-type{ border-top:0 }
+.fact .k{ color:var(--quiet); font-size:10.5px; letter-spacing:.02em; padding-top:1px }
+.fact .v{ color:var(--ink); word-break:break-word }
+.fact .v.prose{ font-family:var(--sans); font-size:12px }
+.fact a{ color:var(--ink); text-underline-offset:3px }
+.sheet-sec{ margin-top:19px }
+.sheet-sec > .lbl{ font-size:10px; color:var(--quiet); letter-spacing:.06em; margin-bottom:7px }
+.hit{
+  display:block; width:100%; text-align:left; padding:6px 0; border-top:1px solid var(--hair);
+  cursor:pointer; font-size:11.5px; color:var(--quiet); transition:color .14s var(--settle);
+}
+.hit:hover,.hit:focus-visible{ color:var(--ink) }
+.hit b{ font-weight:500; letter-spacing:.05em; color:var(--ink); margin-right:9px }
+.hit span{ font-family:var(--sans) }
 
-/* command palette: Cmd/Ctrl+K quick-launcher. Typed text that matches no fixed command runs as a
-   chat command instead (same NLP engine chat already uses), so this never needs its own parser. */
-.palette-overlay{
-  position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center;
-  padding-top:14vh; background:rgba(5,6,8,.5);
+/* ==================== the finder ==================== */
+.finder{ position:fixed; inset:0; z-index:9; background:#0f161833; display:grid; place-items:start center; padding-top:16vh }
+.finder[hidden]{ display:none }
+.finder-box{
+  width:min(560px,92vw); background:var(--bench); border:1px solid var(--hair);
+  animation:resolve .22s var(--settle) both; max-height:62vh; display:flex; flex-direction:column;
 }
-html[data-theme="light"] .palette-overlay{ background:rgba(60,55,45,.18); }
-.palette-overlay[hidden]{ display:none; }
-.palette{
-  width:min(560px, calc(100% - 32px)); max-height:min(60vh, 460px); display:flex; flex-direction:column;
-  background:var(--surface-glass); backdrop-filter:blur(18px) saturate(1.15); -webkit-backdrop-filter:blur(18px) saturate(1.15);
-  border:1px solid var(--border); border-radius:var(--radius-panel);
-  box-shadow:0 24px 60px -20px rgba(0,0,0,.5);
-  animation:fade-in-up .18s var(--ease-out) both;
-  overflow:hidden;
+.finder-top{ display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--hair) }
+.finder-top svg{ width:13px;height:13px;fill:none;stroke:var(--quiet);stroke-width:1.3px;stroke-linecap:round }
+.finder-top input{ all:unset; flex:1; font-family:var(--mono); font-size:13px; color:var(--ink); line-height:44px }
+.finder-top input::placeholder{ color:var(--quiet); opacity:1 }
+.finder-list{ overflow-y:auto; scrollbar-width:thin; padding:5px 0 }
+.finder-item{
+  display:flex; align-items:baseline; justify-content:space-between; gap:14px;
+  padding:6px 14px; cursor:pointer; font-size:12px; color:var(--quiet);
 }
-.palette-input-row{
-  display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border);
-  color:var(--fg-muted); flex:none;
-}
-#paletteInput{
-  flex:1; border:none; background:transparent; outline:none; color:var(--fg);
-  font-family:var(--font-body); font-size:15px; min-width:0;
-}
-#paletteInput::placeholder{ color:var(--fg-muted); }
-.palette-input-row kbd{
-  font-family:var(--font-mono); font-size:10.5px; color:var(--fg-muted); border:1px solid var(--border);
-  border-radius:5px; padding:2px 5px; flex:none;
-}
-.palette-list{ overflow-y:auto; padding:6px; }
-.palette-item{
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:9px 10px; border-radius:var(--radius-control); cursor:pointer; color:var(--fg);
-}
-.palette-item .pi-label{ font-size:13.5px; }
-.palette-item .pi-hint{ font-size:11.5px; color:var(--fg-muted); font-family:var(--font-mono); }
-.palette-item.active{ background:var(--accent-soft); color:var(--accent); }
-.palette-item.active .pi-hint{ color:var(--accent); opacity:.8; }
-.palette-empty{ padding:16px 10px; color:var(--fg-muted); font-size:13px; text-align:center; }
-@media (prefers-reduced-motion:reduce){ .palette{ animation:none; } }
+.finder-item .pi-label{ color:var(--ink) }
+.finder-item .pi-hint{ font-size:10px; letter-spacing:.04em; flex:none }
+.finder-item.active{ background:var(--ink) }
+.finder-item.active .pi-label,.finder-item.active .pi-hint{ color:var(--bench) }
+.finder-empty{ padding:11px 14px; color:var(--quiet); font-size:11.5px }
 
-/* live docking console: real per-stage progress from the server (fetch/parse structure, prep
-   receptor+ligand, compute grid, run Vina, parse poses, score, literature lookup) instead of one
-   static "this can take 30-90 seconds" line for the whole wait. */
+/* ==================== waiting ==================== */
+/* Nothing spins. Something that is not known yet is simply not in focus yet. */
+.hint{
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:3;
+  font-family:var(--mono); font-size:11.5px; letter-spacing:.07em; color:var(--quiet);
+  pointer-events:none; animation:breathe 2.2s ease-in-out infinite;
+}
+.hint[hidden]{ display:none }
+@keyframes breathe{ 0%,100%{ opacity:.45; filter:blur(1.1px) } 50%{ opacity:1; filter:blur(0) } }
+.working .who-id{ animation:breathe 2.2s ease-in-out infinite }
+
+/* ==================== the designer ==================== */
+/* The same bench, with a sheet of paper on it instead of a specimen. */
+/* grid-template-rows:100% and min-height:0 on both columns are load-bearing, not tidiness: a
+   grid item defaults to min-height:auto, so without them the sketcher -- which sizes itself to
+   its parent and then asks the parent to fit it -- and its ResizeObserver chase each other and
+   the column grows without limit (measured: 1555px inside a 768px window, drawing nothing). */
+.designer{ display:grid; grid-template-columns:1fr minmax(296px,27%); grid-template-rows:100%; }
+.designer[hidden]{ display:none }
+.draw{ position:relative; border-right:1px solid var(--hair); display:flex; flex-direction:column;
+  min-width:0; min-height:0; overflow:hidden }
+.draw-top{ flex:none; display:flex; align-items:center; gap:1px; padding:11px 12px 9px; }
+.draw-top .spacer{ flex:1 }
+.sketch{ flex:1; min-height:0; position:relative; overflow:hidden }
+.sketch openchemlib-editor{ display:block; width:100%; height:100%; overflow:hidden }
+.sketch [data-openchemlib-canvas-editor]{ height:100% }
+/* OpenChemLib draws its own palette. It cannot be restyled from here, so it is pushed to a
+   quiet corner and dimmed until pointed at, rather than pretending it belongs. */
+.sketch > div{ height:100% }
+.read{ overflow-y:auto; min-height:0; scrollbar-width:thin; padding:16px 18px 56px }
+.read::-webkit-scrollbar{ width:3px }
+.read::-webkit-scrollbar-thumb{ background:var(--hair) }
+.read > section[hidden]{ display:none }
+.read .lbl{ font-size:10px; color:var(--quiet); letter-spacing:.06em; margin:19px 0 7px }
+.read > section:first-child .lbl{ margin-top:0 }
+.prev{ position:relative; height:184px; border:1px solid var(--hair) }
+.prev .stage{ position:absolute; inset:0 }
+.prev .hint{ position:absolute; font-size:10.5px; max-width:80%; text-align:center; line-height:1.6 }
+.shape{ display:block; width:100%; height:auto; margin:2px 0 12px }
+.radar-grid{ fill:none; stroke:var(--hair); stroke-width:1 }
+.radar-guideline{ fill:none; stroke:var(--quiet); stroke-width:1; stroke-dasharray:2 3; opacity:.8 }
+.radar-shape{ fill:var(--ink); fill-opacity:.11; stroke:var(--ink); stroke-width:1.4; stroke-linejoin:round }
+.radar-label{ font-family:var(--mono); font-size:8px; letter-spacing:.04em; fill:var(--quiet) }
+.risk-row{ display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-top:1px solid var(--hair); font-size:11.5px }
+.risk-row:first-child{ border-top:0 }
+.risk-row .v{ color:var(--ink) }
+.risk-row span:first-child{ color:var(--quiet) }
+.pill-row{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px }
+.pill{ font-size:10.5px; letter-spacing:.02em; color:var(--quiet); display:flex; align-items:center; gap:5px }
+/* risk is data, so risk may have colour -- but only as much as a 5px dot */
+.pill .dot{ width:5px; height:5px; flex:none; border-radius:50% }
+.risk-no .dot{ background:#2f8f5e } .risk-low .dot{ background:#8a6a1e }
+.risk-high .dot{ background:#a4404a } .risk-unknown .dot{ background:var(--quiet) }
+.note{ font-family:var(--sans); font-size:11px; line-height:1.55; color:var(--quiet); margin-top:8px; max-width:40ch }
+.note b{ font-weight:500; color:var(--ink) }
+.go{
+  font-family:var(--mono); font-size:11.5px; letter-spacing:.04em; color:var(--ink); cursor:pointer;
+  border-bottom:1.5px solid var(--ink); padding-bottom:2px; display:inline-block; margin-top:3px;
+  transition:opacity .15s var(--settle);
+}
+.go:hover,.go:focus-visible{ opacity:.58 }
+.go:disabled{ opacity:.3; cursor:default }
+.go.quiet{ color:var(--quiet); border-bottom-color:var(--hair) }
+.two{ display:grid; gap:17px; grid-template-columns:1fr 1fr; align-items:start; margin-top:3px }
 .dock-console{
-  margin-top:9px; max-height:112px; overflow-y:auto; border:1px solid var(--border);
-  border-radius:var(--radius-control); background:var(--surface-2); padding:7px 10px;
-  font-family:var(--font-mono); font-size:11px; line-height:1.7;
+  font-size:10px; line-height:1.65; color:var(--quiet); margin-top:9px; max-height:118px; overflow-y:auto;
+  white-space:pre-wrap; word-break:break-word; border-left:1px solid var(--hair); padding-left:9px;
 }
-.dock-console[hidden]{ display:none; }
-.dock-console-line{ color:var(--fg-muted); opacity:.55; white-space:pre-wrap; }
-.dock-console-line.current{ color:var(--accent); opacity:1; display:flex; align-items:center; gap:7px; }
+.dock-console[hidden]{ display:none }
+.pose{ display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--hair);
+  font-size:11.5px; cursor:pointer; color:var(--quiet) }
+.pose:hover{ color:var(--ink) }
+.pose .n{ color:var(--ink) }
 
-.pill-row{ display:flex; flex-wrap:wrap; gap:7px; }
-.pill{
-  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:500;
-  padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
-}
-.pill .dot{ width:7px; height:7px; border-radius:50%; flex:none; background:var(--fg-muted); }
-.pill.risk-no .dot{ background:var(--accent); }
-.pill.risk-no{ color:var(--accent); border-color:var(--accent-soft); background:var(--accent-soft); }
-.pill.risk-low .dot{ background:#f59e0b; }
-.pill.risk-low{ color:#fbbf24; border-color:#f59e0b33; background:#f59e0b14; }
-.pill.risk-high .dot{ background:#e5484d; }
-.pill.risk-high{ color:#ff8a80; border-color:#e5484d33; background:#e5484d14; }
-/* risk-low/-high text above is tuned for the dark theme (light text reads well on a dark pill
-   fill) -- on a light surface the same colors are too pale to pass contrast, so darken just the
-   text for legibility; the dot swatches and fills already have enough contrast in either theme. */
-html[data-theme="light"] .pill.risk-low{ color:#935c00; }
-html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
+/* a part's name sits to its left, away from the edge of the window */
+.part .tip{ right:100%; margin-right:9px; top:50%; transform:translateY(-50%) }
 
-.option-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-@media (max-width:1180px){ .option-grid{ grid-template-columns:1fr; } }
-.option-card{
-  border:1px solid var(--border); border-radius:var(--radius-panel); padding:12px; background:var(--surface-2);
-  display:flex; flex-direction:column; gap:8px; min-width:0;
-}
-.option-card .option-title{ font-family:var(--font-display); font-weight:600; font-size:13px; }
-.option-card.featured{ border-color:var(--accent); }
+/* The one number worth animating: a docking score counts up to where it lands, so you watch it
+   settle rather than find it already there. Everything else just appears. */
+.hero-score{ font-family:var(--mono); font-size:19px; font-weight:500; color:var(--ink); letter-spacing:.01em }
+.screen-row{ cursor:pointer }
+.screen-row:hover .v{ text-decoration:underline; text-underline-offset:3px }
+.said .chip + .chip{ margin-left:0 }
 
-.chip-grid{ display:flex; flex-wrap:wrap; gap:7px; }
-.chip{
-  border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
-  border-radius:999px; padding:6.5px 12px; font-size:12.5px; font-weight:500; cursor:pointer;
-  display:flex; align-items:center; gap:6px; font-family:var(--font-body);
-  transition:border-color .15s ease, color .15s ease;
-}
-.chip:hover{ border-color:var(--accent); color:var(--accent); }
-.chip svg{ width:13px; height:13px; flex:none; }
-
-.results-list{ display:flex; flex-direction:column; gap:6px; }
-.result-item{
-  display:flex; justify-content:space-between; align-items:center; gap:8px;
-  border:1px solid var(--border); border-radius:var(--radius-control); padding:7px 10px; cursor:pointer; background:var(--surface-2);
-  transition:border-color .15s ease, background .15s ease;
-}
-.result-item:hover{ border-color:var(--accent); background:var(--surface); }
-.result-item b{ font-family:var(--font-mono); font-size:12.5px; }
-.result-item span{ color:var(--fg-muted); font-size:11.5px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
-
-.fact{ display:flex; flex-direction:column; gap:2px; padding-block:7px; border-bottom:1px solid var(--border); }
-.fact:last-child{ border-bottom:none; }
-.fact .k{ font-size:11px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.07em; }
-.fact .v{ font-size:13px; color:var(--fg); }
-.fact .v.mono{ font-family:var(--font-mono); }
-.fact .v a{ color:var(--accent); text-decoration:none; }
-.fact .v a:hover{ text-decoration:underline; }
-
-.tag-list{ display:flex; flex-wrap:wrap; gap:6px; }
-.tag{
-  font-family:var(--font-mono); font-size:11.5px; background:var(--surface-2); border:1px solid var(--border);
-  border-radius:6px; padding:3px 7px; cursor:pointer; color:var(--fg);
-  transition:border-color .2s ease, color .2s ease, background .2s ease;
-}
-.tag:hover{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
-.tag.primary{ border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
-
-.empty-card{
-  border:1px dashed var(--border); border-radius:var(--radius-panel); padding:16px; text-align:center; color:var(--fg-muted); font-size:12.5px;
+/* ==================== small screens ==================== */
+@media (max-width:760px){
+  .who{ top:14px; left:14px; max-width:62vw }
+  .who-id{ font-size:21px }
+  .who-sub{ -webkit-line-clamp:1 }
+  .rail-left{ left:4px; top:auto; bottom:52px; transform:none; flex-direction:row; max-width:100vw;
+    overflow-x:auto; scrollbar-width:none; background:var(--veil) }
+  .rail-left .tip{ left:50%; top:auto; bottom:32px; transform:translateX(-50%) }
+  .rail-right{ right:10px; top:auto; bottom:92px; transform:none; max-height:34vh }
+  .said{ bottom:88px; left:14px; right:14px }
+  .designer{ grid-template-columns:1fr; grid-template-rows:1fr auto }
+  .draw{ border-right:0; border-bottom:1px solid var(--hair); min-height:50vh }
+  .read{ max-height:46vh }
+  .two{ grid-template-columns:1fr }
 }
 
-/* ---------- chat (minimal, Claude-style: a slim composer by default, with only the latest
-   answer shown above it; the full back-and-forth stays one click away via the history toggle) ---------- */
-.chat-latest{
-  padding:14px 16px 4px; display:flex; flex-direction:column; gap:7px;
-  /* a busy turn (several status messages in a row, e.g. a dock workflow's "finding X" / "loaded Y" /
-     "docking failed") used to be able to fill 220px here -- plus the floating panel's own chrome,
-     that covered a real chunk of the 3D viewer behind it. Capped lower so it never dominates the
-     screen; scrolls internally (not hidden) so nothing in the current turn is lost. */
-  max-height:140px; overflow-y:auto; opacity:1;
-  transition:opacity .22s ease, max-height .4s var(--ease-out);
-}
-.chat-latest[hidden]{ display:none; }
-/* stays visible (not collapsed) even with history open -- it holds the still-live current turn,
-   not part of the "older turns" chat-log is for, so hiding it would hide the newest message. */
-
-/* single rule (not split across a media query + a base rule) on purpose: that exact split once
-   caused a real bug elsewhere (see .stage) where a same-specificity rule defined later silently
-   clobbered an earlier, viewport-scoped one. Using min() keeps one rule correct everywhere instead. */
-.chat-log{
-  flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px;
-  max-height:0; opacity:0; pointer-events:none;
-  transition:opacity .22s ease, max-height .4s var(--ease-out);
-}
-.chatpane.history-open .chat-log{ max-height:min(60vh, 420px); opacity:1; pointer-events:auto; }
-.msg{ max-width:94%; display:flex; flex-direction:column; gap:4px; animation:fade-in-up .25s ease both; }
-.msg.user{ align-self:flex-end; align-items:flex-end; }
-.msg.assistant{ align-self:flex-start; align-items:flex-start; }
-.bubble{
-  border-radius:12px; padding:9px 12px; font-size:13.3px; white-space:pre-wrap; line-height:1.5;
-}
-.msg.user .bubble{ background:var(--accent); color:var(--accent-fg); border-bottom-right-radius:3px; }
-.msg.assistant .bubble{ background:var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:3px; }
-.msg .meta{ font-size:10.5px; color:var(--fg-muted); padding-inline:2px; }
-
-/* the current-turn view (chat-latest) restyles the SAME .msg/.bubble nodes to read as plain,
-   minimal text rather than classic chat bubbles -- chrome only reappears once a turn is archived
-   into chat-log (the history view), via the plain .msg/.bubble rules above. */
-.chat-latest .msg{ max-width:100%; animation:latest-pop .4s var(--ease-out) both; }
-.chat-latest .msg.user .bubble{
-  align-self:flex-end; max-width:88%; font-size:12px; line-height:1.45; color:var(--fg-muted);
-  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-control); padding:5px 10px;
-}
-.chat-latest .msg.assistant .bubble{
-  background:none; border:none; padding:0; font-size:13.5px; line-height:1.55; color:var(--fg);
-}
-@keyframes latest-pop{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
-.bubble .ex{ display:inline-block; margin-top:6px; }
-
-.chat-form{
-  flex:none; padding:11px 14px; background:var(--surface-glass);
-  backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
-  padding-bottom:max(11px, env(safe-area-inset-bottom,0px));
-  display:flex; gap:8px; align-items:flex-end;
-}
-.chat-form textarea{ resize:none; height:40px; max-height:120px; }
-.history-btn, .minimize-btn{
-  flex:none; width:38px; height:40px; border-radius:var(--radius-control); border:1px solid var(--border);
-  background:transparent; color:var(--fg-muted); display:flex; align-items:center; justify-content:center;
-  cursor:pointer; transition:color .15s ease, border-color .15s ease, background .15s ease;
-}
-.history-btn:hover, .minimize-btn:hover{ color:var(--accent); border-color:var(--accent-soft); background:var(--surface-2); }
-.history-btn svg, .minimize-btn svg{ width:16px; height:16px; transition:transform .2s var(--ease-out); }
-.chatpane.history-open .history-btn{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
-/* collapsed: only the composer stays, so a result can be read once then tucked away without
-   permanently blocking the 3D view behind it; a new message (see addMessage) un-collapses it,
-   so nothing arrives unseen. */
-.chatpane.collapsed .chat-latest, .chatpane.collapsed .chat-log{ display:none; }
-.chatpane.collapsed .minimize-btn svg{ transform:rotate(180deg); }
-.send-btn{
-  flex:none; width:40px; height:40px; border-radius:var(--radius-control); border:1px solid var(--accent);
-  background:var(--accent); color:var(--accent-fg);
-  display:flex; align-items:center; justify-content:center; cursor:pointer;
-  transition:filter .12s ease;
-}
-.send-btn:hover{ filter:brightness(1.1); }
-.send-btn svg{ width:17px; height:17px; }
-.send-btn:disabled{ opacity:.5; cursor:default; }
-
-.loading-dot{ display:inline-flex; gap:3px; align-items:center; }
-.loading-dot span{ width:5px; height:5px; border-radius:50%; background:var(--fg-muted); animation:blink 1.1s infinite ease-in-out; }
-.loading-dot span:nth-child(2){ animation-delay:.18s; }
-.loading-dot span:nth-child(3){ animation-delay:.36s; }
-@keyframes blink{ 0%,80%,100%{ opacity:.25 } 40%{ opacity:1 } }
-
-@media (prefers-reduced-motion:reduce){ *{ animation-duration:.001ms !important; transition:none !important; } }
-
-/* viewer empty-state overlay */
-.viewer-hint{
-  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  color:var(--fg-muted); font-size:13px; pointer-events:none; text-align:center; padding:20px;
-}
-.viewer-hint[hidden]{ display:none; }
-
-@media (max-width:859px){
-  .mobile-tabs{ display:flex; }
-}
-
-/* ---------- molecule designer ---------- */
-.view-toggle{ flex:none; }
-@media (max-width:640px){ .view-toggle{ padding-inline:9px; } .view-toggle span.full{ display:none; } }
-
-.designer-layout{ flex:1; min-height:0; display:grid; grid-template-columns:1fr 340px; }
-.designer-layout[hidden]{ display:none; }
-/* kept laid out at real size (not display:none) so its WebGL/sketcher canvases still initialize
-   correctly, just moved off-screen and made non-interactive -- used while a chat-triggered dock
-   runs the designer pipeline without the user ever asking to see it. */
-.designer-layout.designer-offscreen{
-  position:fixed; left:-9999px; top:0; width:1100px; height:760px; z-index:-1; opacity:0; pointer-events:none;
-}
-@media (max-width:859px){ .designer-layout{ display:flex; flex-direction:column; flex:none; } }
-
-.designer-sketch{ border-right:1px solid var(--border); background:var(--surface); }
-.designer-results{ background:var(--surface); }
-@media (max-width:859px){ .designer-sketch{ border-right:none; border-bottom:1px solid var(--border); } }
-
-.designer-toolbar{
-  flex:none; display:flex; gap:8px; padding:10px 14px; border-bottom:1px solid var(--border);
-  flex-wrap:wrap; align-items:center;
-}
-.designer-toolbar select{
-  font-family:var(--font-body); font-size:13px; color:var(--fg); background:var(--surface-2);
-  border:1px solid var(--border); border-radius:var(--radius-control); padding:8px 10px;
-}
-.sketcher-host{ flex:1; min-height:420px; position:relative; background:#fff; }
-.sketcher-host openchemlib-editor{ position:absolute; inset:0; width:100%; height:100%; }
-@media (max-width:859px){ .sketcher-host{ height:420px; } }
-
-.designer-viewer-wrap{ position:relative; height:220px; border-radius:var(--radius-panel); overflow:hidden; border:1px solid var(--border); background:var(--bg); }
-.designer-viewer-wrap .viewer-hint{ font-size:12px; padding:14px; }
-
-/* one-time sweep across a stage when a structure finishes loading -- a flat hairline, not a glow,
-   and it runs once (JS removes the element after the animation ends), never an idle/looping scan. */
-.scan-sweep{
-  position:absolute; left:0; right:0; top:0; height:1px; pointer-events:none; z-index:5;
-  background:linear-gradient(90deg, transparent, var(--accent) 35%, var(--accent) 65%, transparent);
-  box-shadow:0 0 6px var(--accent-soft);
-  animation:scan-sweep-once .9s var(--ease-mech) forwards;
-}
-@media (prefers-reduced-motion:reduce){ .scan-sweep{ display:none; } }
-
-.risk-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:6px; border-bottom:1px solid var(--border); font-size:13px; }
-/* the one hero numeric moment in the app (see animateHeroScores/triggerScanSweep) -- a docking
-   score, singled out with its own face and a count-up instead of just appearing as plain text. */
-.hero-score{ font-family:var(--font-mono-hero); font-size:15px; color:var(--accent); font-variant-numeric:tabular-nums; }
-.screen-row{ transition:background-color .15s ease; border-radius:6px; padding-inline:6px; margin-inline:-6px; }
-.screen-row:hover{ background:var(--surface-2); }
-.risk-row:last-child{ border-bottom:none; }
-
-/* scrollbar */
-.pane-scroll::-webkit-scrollbar, .chat-log::-webkit-scrollbar{ width:9px; }
-.pane-scroll::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb{ background:var(--border); border-radius:5px; }
-.pane-scroll::-webkit-scrollbar-thumb:hover, .chat-log::-webkit-scrollbar-thumb:hover{ background:var(--accent); }
-
-/* quiet boot screen: the logo draws itself once (schematic-style, via stroke-dashoffset) then the
-   whole splash fades, no ambient background decoration and nothing loops. */
-.boot-splash{
-  position:fixed; inset:0; z-index:100; background:var(--bg);
-  display:flex; align-items:center; justify-content:center;
-  animation:boot-fade .4s ease 1.1s forwards;
-}
-.boot-splash .boot-logo{ width:40px; height:40px; opacity:.9; }
-.boot-splash .boot-logo .orbit{ stroke-dasharray:64; animation:draw-in .7s var(--ease-mech) both; }
-.boot-splash .boot-logo .orbit-b .orbit{ animation-delay:.12s; }
-.boot-splash .boot-logo .orbit-c .orbit{ animation-delay:.24s; }
-.boot-splash .boot-logo .nucleus, .boot-splash .boot-logo .electron{ opacity:0; animation:fade-in-up .3s ease .55s both; }
 @media (prefers-reduced-motion:reduce){
-  .boot-splash{ display:none; }
-  .boot-splash .boot-logo .orbit, .boot-splash .boot-logo .nucleus, .boot-splash .boot-logo .electron{ animation:none; opacity:1; }
+  *{ animation:none !important; transition-duration:.01ms !important }
 }
-
-/* ---------- landing (clean start screen, Claude-style prompt box) ---------- */
-.landing{
-  position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
-  background:var(--bg); padding:24px; opacity:1; visibility:visible;
-  transition:opacity .5s ease, visibility .5s ease, transform .5s var(--ease-out);
-}
-.landing.landing-hidden{ opacity:0; visibility:hidden; pointer-events:none; transform:scale(1.03); }
-.landing-inner{
-  width:100%; max-width:620px; display:flex; flex-direction:column; align-items:center; gap:20px;
-  text-align:center; animation:fade-in-up .6s var(--ease-out) both;
-}
-.landing-form, .landing-chips{ transition:opacity .2s ease; }
-.landing.is-working .landing-form, .landing.is-working .landing-chips{ display:none; }
-.landing-working{ display:none; flex-direction:column; align-items:center; gap:14px; animation:fade-in-up .3s ease both; }
-.landing.is-working .landing-working{ display:flex; }
-.landing-status{ color:var(--fg-muted); font-size:14.5px; min-height:20px; }
-.landing-status b{ color:var(--fg); }
-.landing-logo{ width:52px; height:52px; }
-.landing-title{
-  font-family:var(--font-hero); font-weight:600; font-size:28px; margin:0; letter-spacing:-.01em;
-  color:var(--fg);
-}
-.landing-sub{ margin:0; color:var(--fg-muted); font-size:14.5px; max-width:440px; line-height:1.5; }
-.landing-form{
-  width:100%; display:flex; align-items:center; gap:10px; background:var(--surface-2);
-  border:1px solid var(--border); border-radius:var(--radius-panel); padding:6px 6px 6px 20px;
-  transition:border-color .15s ease;
-}
-.landing-form:focus-within{ border-color:var(--accent); }
-.landing-input{
-  flex:1; border:none; background:transparent; color:var(--fg); font-family:var(--font-body);
-  font-size:15px; padding:12px 0; outline:none; min-width:0;
-}
-.landing-input::placeholder{ color:var(--fg-muted); }
-.landing-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
-.landing-chips .chip{ animation:fade-in-up .3s ease both; }
-@media (prefers-reduced-motion:reduce){ .landing, .landing-inner{ animation:none; transition:none; } }
 </style>
 </head>
 <body>
 
-<div class="boot-splash" id="bootSplash" aria-hidden="true">
-  <svg class="brand-mark boot-logo" viewBox="0 0 28 28">
-    <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-    <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-    <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-    <circle class="nucleus" cx="14" cy="14" r="2.4"/>
-  </svg>
-</div>
+<div class="bench" id="benchView">
+  <div class="stage" id="viewerContainer"></div>
+  <div class="hint" id="viewerHint" hidden>resolving</div>
 
-<div class="landing" id="landing">
-  <div class="landing-inner">
-    <svg class="brand-mark landing-logo" viewBox="0 0 28 28" aria-hidden="true">
-      <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-      <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-      <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-      <circle class="nucleus" cx="14" cy="14" r="2.4"/>
-    </svg>
-    <h1 class="landing-title">Protein Bench</h1>
-    <p class="landing-sub">Load a structure, design a molecule, or ask for both at once &mdash; e.g. &ldquo;dock LSD in the 5-HT2A receptor&rdquo;.</p>
-    <form class="landing-form" id="landingForm">
-      <input type="text" id="landingInput" class="landing-input" placeholder="Dock LSD in the 5-HT2A receptor..." autocomplete="off" autofocus>
-      <button class="send-btn" type="submit" aria-label="Go">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      </button>
+  <div class="who" id="who">
+    <button class="who-id" id="whoId" type="button" aria-expanded="false">&middot;&middot;&middot;&middot;</button>
+    <div class="who-sub" id="whoSub"></div>
+    <div class="who-meta" id="whoMeta"></div>
+  </div>
+
+  <nav class="rail-left" id="railLeft" aria-label="View">
+    <button class="mark" type="button" data-cmd="show the binding pocket" data-name="pocket" data-key="P">
+      <svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/></svg>
+      <span class="tip"><b>pocket</b><i>P</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="show surface" data-name="surface" data-key="S" data-style="molecular-surface">
+      <svg viewBox="0 0 24 24"><path d="M9.2 5.2a4.2 4.2 0 0 1 6 1.5 3.6 3.6 0 0 1 4.3 4.6 4 4 0 0 1-2.4 6.3 4.3 4.3 0 0 1-6.4 1.9 4.1 4.1 0 0 1-6-2.6A4.2 4.2 0 0 1 4.7 10a4.2 4.2 0 0 1 4.5-4.8Z"/></svg>
+      <span class="tip"><b>surface</b><i>S</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="show cartoon" data-name="ribbon" data-key="C" data-style="cartoon">
+      <svg viewBox="0 0 24 24"><path d="M3.5 16.5c2.2-5 4-7 5.6-7 2.4 0 2.4 9 4.8 9 1.7 0 3.4-2.2 5.6-7"/><path d="M3.5 11c2.2-5 4-7 5.6-7 2.4 0 2.4 9 4.8 9 1.7 0 3.4-2.2 5.6-7" opacity=".4"/></svg>
+      <span class="tip"><b>ribbon</b><i>C</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="show ball and stick" data-name="sticks" data-key="B" data-style="ball-and-stick">
+      <svg viewBox="0 0 24 24"><path d="M6.8 16.3 11 11.2m1.6-1.9 4.2-5M12.6 12.1l4.5 4.2"/><circle cx="5.2" cy="18.2" r="2"/><circle cx="18.6" cy="18.2" r="2"/><circle cx="18.4" cy="5.6" r="2"/><circle cx="11.8" cy="10.4" r="1.6"/></svg>
+      <span class="tip"><b>sticks</b><i>B</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="show spacefill" data-name="spheres" data-key="F" data-style="spacefill">
+      <svg viewBox="0 0 24 24"><circle cx="8.6" cy="9.4" r="4.6"/><circle cx="15.6" cy="13.8" r="4.6"/><circle cx="16.2" cy="6.6" r="3"/></svg>
+      <span class="tip"><b>spheres</b><i>F</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="color by chain" data-name="chains" data-key="H">
+      <svg viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h16"/><circle cx="8.5" cy="7.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="14" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="10.5" cy="16.5" r="1.7" fill="currentColor" stroke="none"/></svg>
+      <span class="tip"><b>chains</b><i>H</i></span>
+    </button>
+    <button class="mark" type="button" data-toggle="water" data-name="water" data-key="W">
+      <svg viewBox="0 0 24 24"><path d="M12 3.6c3.4 4 5.2 6.8 5.2 9.1A5.2 5.2 0 0 1 12 18a5.2 5.2 0 0 1-5.2-5.3c0-2.3 1.8-5.1 5.2-9.1Z"/></svg>
+      <span class="tip"><b>water</b><i>W</i></span>
+    </button>
+    <button class="mark" type="button" data-toggle="spin" data-name="spin" data-key="R">
+      <svg viewBox="0 0 24 24"><path d="M19.3 10.1a7.5 7.5 0 1 0 .2 4.2"/><path d="M19.9 5.4v4.9h-4.8"/></svg>
+      <span class="tip"><b>spin</b><i>R</i></span>
+    </button>
+    <button class="mark" type="button" data-cmd="reset" data-name="fit" data-key="0">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4.8h4.4M20 9V4.8h-4.4M4 15v4.2h4.4M20 15v4.2h-4.4"/></svg>
+      <span class="tip"><b>fit</b><i>0</i></span>
+    </button>
+  </nav>
+
+  <nav class="rail-right" id="railRight" aria-label="Parts"></nav>
+
+  <div class="said" id="said" hidden></div>
+
+  <div class="line">
+    <form class="ask" id="askForm" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M20.5 20.5 15.7 15.7"/></svg>
+      <label class="unseen" for="ask">Ask for a protein, a pocket, or a docking run</label>
+      <input id="ask" type="text" spellcheck="false" placeholder="a protein, a pocket, a docking run">
     </form>
-    <div class="landing-chips" id="landingChips">
-      <button type="button" class="chip" data-q="Dock LSD in the 5-HT2A receptor">Dock LSD in the 5-HT2A receptor</button>
-      <button type="button" class="chip" data-q="Load acetylcholinesterase">Load acetylcholinesterase</button>
-      <button type="button" class="chip" data-q="Show me HIV protease">Show me HIV protease</button>
+    <div class="rail-foot" id="railFoot">
+      <button class="mark" id="namesBtn" type="button" aria-pressed="false" aria-label="Name every control">
+        <svg viewBox="0 0 24 24"><path d="M9.2 9a2.9 2.9 0 1 1 3.6 2.9c-.6.2-1 .8-1 1.5v.7"/><circle cx="11.8" cy="17.6" r=".9" fill="currentColor" stroke="none"/></svg>
+        <span class="tip"><b>name everything</b><i>?</i></span>
+      </button>
+      <button class="mark" id="openBtn" type="button" aria-label="Open a local structure file">
+        <svg viewBox="0 0 24 24"><path d="M4 15.5v2.8a1.4 1.4 0 0 0 1.4 1.4h13.2a1.4 1.4 0 0 0 1.4-1.4v-2.8"/><path d="M12 4.3v10.4M8.2 8.1 12 4.3l3.8 3.8"/></svg>
+        <span class="tip"><b>open a file</b><i>O</i></span>
+      </button>
+      <input type="file" id="fileInput" accept=".pdb,.ent,.cif,.mmcif" hidden>
+      <button class="mark" id="themeBtn" type="button" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 4.4a7.6 7.6 0 0 1 0 15.2Z" fill="currentColor" stroke="none"/></svg>
+        <span class="tip"><b>light / dark</b><i>T</i></span>
+      </button>
+      <button class="mark" id="drawBtn" type="button" aria-label="Draw a molecule">
+        <svg viewBox="0 0 24 24"><path d="m4.6 19.4 1-3.6L15.4 6a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7l-9.8 9.8Z"/><path d="m14.2 7.2 2.9 2.9"/></svg>
+        <span class="tip"><b>draw a molecule</b><i>D</i></span>
+      </button>
     </div>
-    <div class="landing-working" id="landingWorking">
-      <div class="loading-dot"><span></span><span></span><span></span></div>
-      <div class="landing-status" id="landingStatus">Working on it...</div>
-    </div>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <button class="mark sheet-close" id="sheetClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>
+    </button>
+    <div id="sheetBody"></div>
   </div>
 </div>
 
-<div class="app app-pending">
-  <header class="topbar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-        <g transform="rotate(0 14 14)"><g class="orbit-a"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-        <g transform="rotate(60 14 14)"><g class="orbit-b"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-        <g transform="rotate(120 14 14)"><g class="orbit-c"><ellipse class="orbit" cx="14" cy="14" rx="11.5" ry="4.6"/><circle class="electron" cx="25.5" cy="14"/></g></g>
-        <circle class="nucleus" cx="14" cy="14" r="2.4"/>
-      </svg>
-      <span class="brand-text">Protein Bench</span>
+<div class="bench designer" id="designerView" hidden>
+  <section class="draw">
+    <div class="draw-top">
+      <button class="mark" id="backBtn" type="button" aria-label="Back to the structure">
+        <svg viewBox="0 0 24 24"><path d="M19.5 12h-15M10.5 6 4.5 12l6 6"/></svg>
+        <span class="tip"><b>back</b><i>D</i></span>
+      </button>
+      <button class="mark" id="exampleBtn" type="button" aria-label="Draw a known molecule">
+        <svg viewBox="0 0 24 24"><path d="M12 4.4 19 8.6v6.8L12 19.6 5 15.4V8.6Z"/><path d="M12 11.6 19 8.6M12 11.6v8M12 11.6 5 8.6" opacity=".45"/></svg>
+        <span class="tip"><b>a known molecule</b><i>E</i></span>
+      </button>
+      <button class="mark" id="tidyBtn" type="button" aria-label="Re-idealise the 2D layout">
+        <svg viewBox="0 0 24 24"><path d="M12 4.6v3M12 16.4v3M4.6 12h3M16.4 12h3M6.8 6.8l2.1 2.1M15.1 15.1l2.1 2.1M17.2 6.8l-2.1 2.1M8.9 15.1l-2.1 2.1"/><circle cx="12" cy="12" r="2.4"/></svg>
+        <span class="tip"><b>tidy up</b><i>Y</i></span>
+      </button>
+      <button class="mark" id="clearBtn" type="button" aria-label="Clear the sketch">
+        <svg viewBox="0 0 24 24"><path d="M5.5 7.4h13M9.6 7.4V5.6a1 1 0 0 1 1-1h2.8a1 1 0 0 1 1 1v1.8"/><path d="M7.3 7.4 8 18.6a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9l.7-11.2"/></svg>
+        <span class="tip"><b>clear</b><i>X</i></span>
+      </button>
+      <div class="spacer"></div>
+      <button class="go" id="analyzeBtn" type="button">analyze</button>
     </div>
-    <span class="status-dot" aria-hidden="true"></span>
-    <div class="current-entry" id="currentEntry">no structure loaded</div>
-    <div class="topbar-spacer"></div>
-    <button class="theme-toggle" id="paletteTriggerBtn" type="button" aria-label="Open command palette" title="Command palette (&#8984;K / Ctrl+K)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    </button>
-    <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Switch to light theme" title="Switch to light theme">
-      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
-    </button>
-    <button class="btn" id="railToggleBtn" type="button">Structure info</button>
-    <button class="btn view-toggle" id="viewToggleBtn" type="button">Molecule designer</button>
-    <div class="mobile-tabs" id="mobileTabs">
-      <button type="button" data-tab="rail" aria-pressed="true">Load &amp; facts</button>
-      <button type="button" data-tab="chat" aria-pressed="false">Ask</button>
-    </div>
-  </header>
+    <div class="sketch" id="sketcherHost"></div>
+  </section>
 
-  <div class="layout" id="proteinLayout">
-    <aside class="pane rail" id="railPane">
-      <div class="pane-scroll">
-        <section>
-          <div class="section-label">Load a structure</div>
-          <div class="field-row">
-            <input type="text" id="searchInput" placeholder="Enzyme name or PDB ID, e.g. lysozyme" autocomplete="off">
-          </div>
-          <div class="field-row" style="margin-top:7px;">
-            <button class="btn btn-primary btn-block" id="searchBtn" type="button">Search &amp; load</button>
-          </div>
-          <div class="field-row" style="margin-top:7px;">
-            <button class="btn btn-block" id="uploadBtn" type="button">Upload .pdb / .cif file</button>
-            <input type="file" id="fileInput" accept=".pdb,.ent,.cif,.mmcif" hidden>
-          </div>
-          <div class="hint" style="margin-top:7px;">Try "HIV protease", "acetylcholinesterase", or a PDB ID like 1EVE. Once a structure is loaded, this box also jumps to a residue &mdash; try "Find me Tyr453" or "Y453".</div>
-        </section>
-
-        <section id="resultsSection" hidden>
-          <div class="section-label">Matches</div>
-          <div class="results-list" id="resultsList"></div>
-        </section>
-
-        <section id="factsSection" hidden>
-          <div class="section-label">Structure facts</div>
-          <div id="factsList"></div>
-        </section>
-
-        <section id="ligandSection" hidden>
-          <div class="section-label">Bound ligands</div>
-          <div class="tag-list" id="ligandTags"></div>
-        </section>
-
-        <section id="chainSection" hidden>
-          <div class="section-label">Chains</div>
-          <div class="tag-list" id="chainTags"></div>
-        </section>
-
-        <section>
-          <div class="section-label">Quick actions</div>
-          <div class="chip-grid" id="quickActions"></div>
-        </section>
+  <aside class="read">
+    <section>
+      <div class="lbl">in three dimensions</div>
+      <div class="prev">
+        <div class="stage" id="designerViewerContainer"></div>
+        <div class="hint" id="designerViewerHint">draw something, then analyze</div>
       </div>
-    </aside>
-
-    <main class="pane stage">
-      <div class="stage-viewer" id="viewerContainer"></div>
-      <div class="viewer-hint" id="viewerHint" hidden>Loading structure...</div>
-    </main>
-
-    <aside class="pane chatpane" id="chatPane">
-      <div class="chat-latest" id="chatLatest" hidden></div>
-      <div class="chat-log" id="chatLog"></div>
-      <form class="chat-form" id="chatForm">
-        <button type="button" class="minimize-btn" id="chatMinimizeBtn" aria-label="Hide chat panel" aria-expanded="true" title="Hide chat panel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button type="button" class="history-btn" id="historyToggleBtn" aria-label="Show conversation history" aria-expanded="false" title="Conversation history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-        </button>
-        <textarea id="chatInput" placeholder="Ask e.g. 'show the binding pocket'" rows="1"></textarea>
-        <button class="send-btn" id="sendBtn" type="submit" aria-label="Send">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-      </form>
-    </aside>
-  </div>
-
-  <div class="designer-layout" id="designerView" hidden>
-    <section class="pane designer-sketch">
-      <div class="designer-toolbar">
-        <select id="exampleSelect">
-          <option value="">Load example...</option>
-          <option value="CC(=O)Oc1ccccc1C(=O)O">Aspirin</option>
-          <option value="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</option>
-          <option value="Cn1cnc2c1c(=O)n(C)c(=O)n2C">Caffeine</option>
-          <option value="COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2">Donepezil (E20)</option>
-          <option value="CCN(CC)C(=O)C1CN(C2CC3=CNC4=CC=CC(=C34)C2=C1)C">LSD (fused rings)</option>
-        </select>
-        <button class="btn" id="clearSketchBtn" type="button">Clear</button>
-        <button class="btn" id="cleanSketchBtn" type="button">Clean up structure</button>
-        <button class="btn btn-primary" id="analyzeBtn" type="button">Generate 3D &amp; analyze</button>
-      </div>
-      <div class="hint" style="padding:0 14px 8px;">To fuse a new ring onto an existing one (e.g. a cyclopentane onto a benzene/cyclohexane), pick a ring template on the left and click <i>directly on one of the existing ring's bonds</i>, not empty space &mdash; the editor shares that bond and lays out clean, idealized angles automatically. Dragging a new bond out from an existing atom with the bond tool snaps to proper angles the same way, even if your drag isn't precise. Once you've placed atoms, though, dragging them around freely does <i>not</i> re-snap to proper angles (a limit of this sketcher widget, not something we can fix per-drag) &mdash; click <b>Clean up structure</b> any time to re-idealize the whole 2D layout from the connectivity, or just trust it: every structure is automatically re-idealized this way right before 3D generation and docking, so your 2D layout can never distort those results.</div>
-      <div class="sketcher-host" id="sketcherHost"></div>
     </section>
 
-    <aside class="pane designer-results">
-      <div class="pane-scroll">
-        <section>
-          <div class="section-label">3D preview</div>
-          <div class="designer-viewer-wrap">
-            <div class="stage-viewer" id="designerViewerContainer"></div>
-            <div class="viewer-hint" id="designerViewerHint">Sketch a structure, then click "Generate 3D &amp; analyze".</div>
-          </div>
-        </section>
+    <section id="designerPropsSection" hidden>
+      <div class="lbl">properties</div>
+      <div id="designerPropsList"></div>
+    </section>
 
-        <section id="designerPropsSection" hidden>
-          <div class="section-label">Molecular properties</div>
-          <div id="designerPropsList"></div>
-        </section>
+    <section id="designerDruglikenessSection" hidden>
+      <div class="lbl">drug-likeness</div>
+      <div id="designerDruglikeness"></div>
+      <div id="designerTox" class="pill-row"></div>
+      <div class="note">Fragment heuristics from OpenChemLib. Not potency, efficacy or toxicology.</div>
+    </section>
 
-        <section id="designerDruglikenessSection" hidden>
-          <div class="section-label">Drug-likeness &amp; safety</div>
-          <div id="designerDruglikeness"></div>
-          <div id="designerTox" class="pill-row" style="margin-top:8px;"></div>
-          <div class="hint" style="margin-top:7px;">Fragment-based heuristics (OpenChemLib) &mdash; not potency, efficacy or toxicology results.</div>
-        </section>
+    <section id="designerReferenceSection" hidden>
+      <div class="lbl">known compound</div>
+      <div id="designerReference"></div>
+    </section>
 
-        <section id="designerReferenceSection" hidden>
-          <div class="section-label">Literature reference (ChEMBL)</div>
-          <div id="designerReference"></div>
-        </section>
-
-        <section id="designerCompareSection" hidden>
-          <div class="section-label">Compare against the pocket</div>
-          <div class="option-grid">
-            <div class="option-card">
-              <div class="option-title">Quick comparison</div>
-              <button class="btn btn-block" id="compareInProteinBtn" type="button">Add to protein view</button>
-              <div class="hint">Size/shape reference only &mdash; not docked or aligned.</div>
-            </div>
-            <div class="option-card featured">
-              <div class="option-title">AutoDock Vina</div>
-              <button class="btn btn-primary btn-block" id="dockBtn" type="button">Dock into pocket</button>
-              <div class="hint">Real docking via the local server. Takes 30&ndash;90s.</div>
-            </div>
-          </div>
-          <div id="dockStatus" class="hint" style="margin-top:9px;"></div>
-          <div id="dockConsole" class="dock-console" hidden></div>
-          <div id="dockResults"></div>
-        </section>
+    <section id="designerCompareSection" hidden>
+      <div class="lbl">against the pocket</div>
+      <div class="two">
+        <div>
+          <button class="go quiet" id="compareInProteinBtn" type="button">overlay</button>
+          <div class="note">Size and shape only. Not docked, not aligned.</div>
+        </div>
+        <div>
+          <button class="go" id="dockBtn" type="button">dock</button>
+          <div class="note">AutoDock Vina, on this machine. 30&ndash;90 s.</div>
+        </div>
       </div>
-    </aside>
-  </div>
+      <div id="dockStatus" class="note"></div>
+      <div id="dockConsole" class="dock-console" hidden></div>
+      <div id="dockResults"></div>
+    </section>
+  </aside>
 </div>
 
-<div class="palette-overlay" id="paletteOverlay" hidden>
-  <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
-    <div class="palette-input-row">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input type="text" id="paletteInput" placeholder="Type a command, or load/dock anything by name..." autocomplete="off" spellcheck="false">
-      <kbd>Esc</kbd>
+<div class="finder" id="paletteOverlay" hidden>
+  <div class="finder-box" role="dialog" aria-modal="true" aria-label="Commands">
+    <div class="finder-top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M20.5 20.5 15.7 15.7"/></svg>
+      <input type="text" id="paletteInput" placeholder="anything" autocomplete="off" spellcheck="false">
     </div>
-    <div class="palette-list" id="paletteList"></div>
+    <div class="finder-list" id="paletteList"></div>
   </div>
 </div>
 
@@ -780,12 +551,17 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     // on a structure that happens to have both. Prefer an actual drug-like co-crystallized ligand.
     "HEM","HEC","HEA","HEB","NAD","NAI","NAP","NDP","FAD","FMN","SAM","SAH","COA","ACO",
     "ADP","ATP","AMP","GDP","GTP","GNP","GSP","ANP","UDP","UTP","TPP","PLP","BIO","HEM2"]);
-  var CHAIN_PALETTE = ["#2dd4bf","#f59e0b","#818cf8","#fb7185","#34d399","#60a5fa","#e879f9","#facc15","#fb923c","#4ade80"];
+  // Mid-tone and desaturated enough to sit on either bench without glowing, and spaced far
+  // enough apart in hue that two adjacent chains never read as the same colour. These are the
+  // only colours the app chooses for itself; everything else is Mol*'s element colouring.
+  var CHAIN_PALETTE = ["#1d7f7a","#b4541f","#4a5bb0","#9a2f5e","#5d8b2a","#1f6a95","#8a6a1e","#7a3d9e","#2f8f5e","#a4404a"];
   var DEFAULT_PDB_ID = "1eve";
   // Mol*'s canvas paints its own background, independent of the page's CSS -- matched here to
   // --bg in each theme (see :root / html[data-theme="light"]) so the 3D stage doesn't stay black
   // when the rest of the UI switches to the light theme.
-  var VIEWER_BG = { dark: { r:10, g:11, b:13 }, light: { r:245, g:246, b:247 } };
+  // Exactly --bench from the stylesheet, in both themes: the canvas and the page are the same
+  // surface, so there is no visible seam where one ends and the other begins.
+  var VIEWER_BG = { dark: { r:25, g:29, b:31 }, light: { r:200, g:205, b:207 } };
   function currentViewerBg(){
     return document.documentElement.getAttribute("data-theme") === "light" ? VIEWER_BG.light : VIEWER_BG.dark;
   }
@@ -793,9 +569,35 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // default background regardless of what render() was first given -- called after every such
   // reload (both viewer instances) so the stage never flashes back to black on a theme other than
   // the one it booted in.
+  // Mol* frames a newly loaded structure at about 85% of its bounding sphere, so a long or
+  // lopsided one runs off the top and bottom of the canvas -- which is what made the opening
+  // view look cropped. Framing the whole sphere plus a small margin puts all of it on the bench.
+  function fitCamera(v){
+    v = v || viewerInstance;
+    try{
+      var p = v && v.plugin;
+      var sphere = p && p.canvas3d && p.canvas3d.boundingSphere;
+      if(!sphere || !sphere.radius) return;
+      p.managers.camera.focusSphere(sphere, { extraRadius: Math.max(2, sphere.radius * 0.08) });
+    }catch(e){ /* nothing on the stage yet: the library's own framing stands */ }
+  }
+
   function syncViewerBg(){
     if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(currentViewerBg());
     if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(currentViewerBg());
+    hideAxisGizmo();
+  }
+
+  // Mol* draws its little red/green/blue axis tripod inside the canvas, so no stylesheet can
+  // reach it, and a full reload turns it back on. Both viewers, after every reload.
+  function hideAxisGizmo(){
+    [viewerInstance, designerViewer].forEach(function(v){
+      try{
+        if(v && v.plugin && v.plugin.canvas3d){
+          v.plugin.canvas3d.setProps({ camera: { helper: { axes: { name: "off", params: {} } } } });
+        }
+      }catch(e){ /* a viewer that hasn't finished mounting simply keeps the default next frame */ }
+    });
   }
 
   // Real depth-of-field via Mol*'s own postprocessing pass (not a CSS filter) -- "center:
@@ -812,11 +614,15 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // Cartoon only draws ribbon where Mol* can confidently assign secondary structure to a
   // continuous backbone trace -- on a large multi-chain assembly with real disordered loops
   // (common in cryo-EM GPCR/G-protein complexes) that leaves big, correct-but-sparse gaps that
-  // read as "broken" rather than "disordered region with no resolved density". A surface wraps
-  // every atom that exists regardless, so the whole-structure view always looks complete. Costs
-  // roughly 10x cartoon's switch time (~1.5s vs ~150ms on a big complex) -- worth it for always
-  // looking right rather than fast but sometimes looking unfinished.
-  var DEFAULT_FULL_VIEW_STYLE = "gaussian-surface";
+  // read as "broken" rather than "a disordered region with no resolved density". A surface
+  // wraps every atom that exists regardless, so the opening view always looks complete.
+  //
+  // Of the two surfaces, this is the solvent-excluded one: it rolls a probe over the structure,
+  // so neighbouring atoms merge into one skin with real grooves and a visible pocket, the way a
+  // figure in a paper looks. gaussian-surface is about 30% quicker but leaves every atom as its
+  // own bead, which reads as a pile of spheres rather than a protein. Measured on 2CBA:
+  // 0.73 s against 0.55 s. Worth it.
+  var DEFAULT_FULL_VIEW_STYLE = "molecular-surface";
   // visual.update()'s own promise can resolve before the reload has actually finished settling
   // internally -- selecting a loci or focusing the camera right after it can otherwise land on
   // stale data (e.g. the previous structure's extent), landing the camera at the origin instead.
@@ -1067,7 +873,15 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       });
       await builder.addRepresentation(surroundings.cell, {
         type: "label",
-        typeParams: { level: "residue" },
+        typeParams: {
+          level: "residue",
+          residueScale: 0.42,
+          borderWidth: 0.12,
+          background: true,
+          backgroundColor: 0xffffff,
+          backgroundOpacity: 0.72,
+          backgroundMargin: 0.22
+        },
         color: "uniform",
         colorParams: { value: 0xb5572c }
       });
@@ -1118,6 +932,16 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         await clearPocketDistanceLabels(viewerInstance.plugin);
         await addPocketDistanceLabels(interactionsRepr ? interactionsRepr.cell.obj.data.sourceData : structure.cell.obj.data, new Set(ligandUnitIds));
       }
+      // Frame the pocket, not the ligand. The library focuses on the ligand alone, which on a
+      // small docked pose fills the window with a dozen atoms and pushes the residues that give
+      // them meaning off every edge. The surroundings component is exactly "everything within
+      // 5 Angstrom", so its own bounding sphere is the right subject.
+      try{
+        var pocketSphere = surroundings.cell.obj.data.boundary.sphere;
+        if(pocketSphere && pocketSphere.radius){
+          viewerInstance.plugin.managers.camera.focusSphere(pocketSphere, { extraRadius: 3 });
+        }
+      }catch(e){ /* keep whatever framing the library chose */ }
     }catch(e){ /* non-critical visual flourish -- never let this break the pocket view itself */ }
   }
 
@@ -1206,24 +1030,15 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       }
     } catch(e){ /* never let the error handler itself throw */ }
   });
-  var chatLog = $("chatLog"), chatForm = $("chatForm"), chatInput = $("chatInput"), sendBtn = $("sendBtn");
-  var chatLatest = $("chatLatest"), historyToggleBtn = $("historyToggleBtn");
-  var searchInput = $("searchInput"), searchBtn = $("searchBtn");
-  var uploadBtn = $("uploadBtn"), fileInput = $("fileInput");
-  var resultsSection = $("resultsSection"), resultsList = $("resultsList");
-  var factsSection = $("factsSection"), factsList = $("factsList");
-  var ligandSection = $("ligandSection"), ligandTags = $("ligandTags");
-  var chainSection = $("chainSection"), chainTags = $("chainTags");
-  var quickActions = $("quickActions");
-  var currentEntry = $("currentEntry");
-  var viewerHint = $("viewerHint");
-  var railPane = $("railPane"), chatPane = $("chatPane"), mobileTabs = $("mobileTabs");
-  var proteinLayout = $("proteinLayout"), designerView = $("designerView"), viewToggleBtn = $("viewToggleBtn");
-  var railToggleBtn = $("railToggleBtn");
-  var themeToggleBtn = $("themeToggleBtn");
-  var paletteTriggerBtn = $("paletteTriggerBtn");
+  var whoId = $("whoId"), whoSub = $("whoSub"), whoMeta = $("whoMeta");
+  var railLeft = $("railLeft"), railRight = $("railRight"), said = $("said");
+  var askForm = $("askForm"), askInput = $("ask");
+  var sheet = $("sheet"), sheetBody = $("sheetBody"), sheetClose = $("sheetClose");
+  var namesBtn = $("namesBtn"), openBtn = $("openBtn"), themeBtn = $("themeBtn"), drawBtn = $("drawBtn");
+  var fileInput = $("fileInput"), viewerHint = $("viewerHint");
+  var benchView = $("benchView"), designerView = $("designerView");
   var paletteOverlay = $("paletteOverlay"), paletteInput = $("paletteInput"), paletteList = $("paletteList");
-  var exampleSelect = $("exampleSelect"), clearSketchBtn = $("clearSketchBtn"), cleanSketchBtn = $("cleanSketchBtn"), analyzeBtn = $("analyzeBtn");
+  var backBtn = $("backBtn"), exampleBtn = $("exampleBtn"), tidyBtn = $("tidyBtn"), clearBtn = $("clearBtn"), analyzeBtn = $("analyzeBtn");
   var sketcherHost = $("sketcherHost");
   var designerViewerContainer = $("designerViewerContainer"), designerViewerHint = $("designerViewerHint");
   var designerPropsSection = $("designerPropsSection"), designerPropsList = $("designerPropsList");
@@ -1232,9 +1047,6 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   var designerReferenceSection = $("designerReferenceSection"), designerReference = $("designerReference");
   var designerCompareSection = $("designerCompareSection"), compareInProteinBtn = $("compareInProteinBtn");
   var dockBtn = $("dockBtn"), dockStatus = $("dockStatus"), dockResults = $("dockResults"), dockConsole = $("dockConsole");
-  var landing = $("landing"), landingForm = $("landingForm"), landingInput = $("landingInput"), landingChips = $("landingChips");
-  var landingWorking = $("landingWorking"), landingStatus = $("landingStatus");
-  var appRoot = document.querySelector(".app");
 
   /* ============================== utils ============================== */
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -1396,79 +1208,93 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     }
   }
 
-  // A single hairline sweep across the stage once a structure finishes loading -- removed from
-  // the DOM right after it plays, so it can never accumulate or look like an idle HUD element.
+  // A structure finishing loading is the one moment worth marking: its name resolves into focus
+  // the way the density it came from did. No sweep, no overlay, nothing left in the DOM after.
   function triggerScanSweep(){
     if(prefersReducedMotion) return;
-    var el = document.createElement("div");
-    el.className = "scan-sweep";
-    el.setAttribute("aria-hidden", "true");
-    document.querySelector(".stage").appendChild(el);
-    el.addEventListener("animationend", function(){ el.remove(); });
+    retrigger($("who"), "resolving");
   }
 
-  /* ============================== chat log ============================== */
-  // Only the current turn renders by default, in chatLatest -- a slim card above the composer.
-  // Older turns live in chatLog, revealed via the history toggle. These are the SAME DOM nodes
-  // moved between the two containers (not a separate html-string snapshot): a new user message
-  // archives the previous turn's nodes into chatLog wholesale, so (a) a turn with several assistant
-  // replies in a row all stay visible instead of only the last one overwriting the rest, and
-  // (b) anything appended to a bubble after the fact (e.g. addExampleChips) is still the live node,
-  // so it shows up in whichever container currently holds it.
-  function archiveLatestTurn(){
-    while(chatLatest.firstChild) chatLog.appendChild(chatLatest.firstChild);
-  }
+  /* ============================== the sentence ============================== */
+  // The app says one thing at a time, on one line above the rule, and only when it has something
+  // to say. There is no transcript: a conversation log would put a wall of words back on a screen
+  // whose whole point is the specimen. Click the line to send it away; the next thing replaces it.
+  //
+  // addMessage keeps its old signature so every call site (roughly sixty of them, scattered
+  // through loading, docking and screening) still works unchanged -- only where the words land
+  // has changed. A "user" message is not echoed: you just typed it, you know what it said.
+  function archiveLatestTurn(){ /* nothing is archived -- see above */ }
+
   function addMessage(role, html, opts){
-    opts = opts || {};
-    if(role === "user") archiveLatestTurn();
-    if(chatPane.classList.contains("collapsed")){
-      chatPane.classList.remove("collapsed");
-      chatMinimizeBtn.setAttribute("aria-expanded", "true");
-      chatMinimizeBtn.title = "Hide chat panel";
-      chatMinimizeBtn.setAttribute("aria-label", "Hide chat panel");
-    }
+    if(role === "user"){ return document.createElement("div"); }
+    while(said.firstChild) said.removeChild(said.firstChild);
     var wrap = document.createElement("div");
-    wrap.className = "msg " + role;
     var bubble = document.createElement("div");
-    bubble.className = "bubble";
     bubble.innerHTML = html;
     animateHeroScores(bubble);
     wrap.appendChild(bubble);
-    chatLatest.appendChild(wrap);
-    chatLatest.hidden = false;
-    chatLatest.scrollTop = chatLatest.scrollHeight;
-    if(chatPane.classList.contains("history-open")) chatLog.scrollTop = chatLog.scrollHeight;
+    said.appendChild(wrap);
+    said.hidden = false;
+    retrigger(said, "resolving");
     return bubble;
   }
+
+  // Anything that removes its own node (a "searching..." line replaced by its result) leaves the
+  // line empty rather than blank-but-present, so the bench is clear again without each caller
+  // having to know about it.
+  new MutationObserver(function(){
+    if(!said.firstElementChild) said.hidden = true;
+  }).observe(said, { childList: true });
+
+  said.addEventListener("click", function(e){
+    if(e.target.closest(".chip") || e.target.closest("a")) return;
+    said.hidden = true;
+    while(said.firstChild) said.removeChild(said.firstChild);
+  });
+
+  // Nothing spins or pulses while work happens: the thing being waited on is simply out of focus
+  // until it is known (see .working in the stylesheet).
   function addLoadingMessage(text){
-    return addMessage("assistant", esc(text) + ' <span class="loading-dot"><span></span><span></span><span></span></span>');
+    document.body.classList.add("working");
+    var bubble = addMessage("assistant", '<i>' + esc(text) + '&hellip;</i>');
+    new MutationObserver(function(o){
+      if(!bubble.isConnected){ document.body.classList.remove("working"); o.disconnect(); }
+    }).observe(said, { childList: true, subtree: true });
+    return bubble;
   }
+
   function addExampleChips(bubble, items, handler){
+    var row = document.createElement("div");
     items.forEach(function(it){
       var chip = document.createElement("span");
-      chip.className = "tag ex";
-      chip.style.marginRight = "6px";
+      chip.className = "chip";
+      chip.setAttribute("role", "button");
+      chip.tabIndex = 0;
       chip.textContent = it.label;
       chip.addEventListener("click", function(){ handler(it.value); });
-      bubble.appendChild(document.createElement("br"));
-      bubble.appendChild(chip);
+      chip.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); handler(it.value); } });
+      row.appendChild(chip);
     });
+    bubble.appendChild(row);
   }
 
   /* ============================== viewer bootstrap ============================== */
   function initViewer(){
     viewerInstance = new PDBeMolstarPlugin();
     viewerInstance.render($("viewerContainer"), {
-      // Plugin requires a moleculeId/customData to render at all; this initial load happens behind
-      // the opaque landing screen (z-index above everything) so it's invisible either way, and gets
-      // replaced the moment the user's first query resolves to a real structure.
+      // The plugin needs a moleculeId to render at all. This one is replaced immediately by
+      // openSomething() at the bottom of the file, so what you actually see on first light is a
+      // structure picked at random, not this fixed one.
       moleculeId: DEFAULT_PDB_ID,
       bgColor: currentViewerBg(),
       hideControls: true,
-      hideCanvasControls: ["controlToggle","controlInfo","selection","animation","trajectory"],
+      // every piece of the plugin's own interface: its button strip, entry badge, expand icon,
+      // selection and animation tools. The bench supplies all of these itself, in its own hand.
+      hideCanvasControls: ["expand","selection","animation","controlToggle","controlInfo","trajectory"],
       pdbeLink: false,
       sequencePanel: false,
-      visualStyle: "cartoon",
+      landscape: true,
+      visualStyle: DEFAULT_FULL_VIEW_STYLE,
       lighting: "matte"
     });
   }
@@ -1604,91 +1430,130 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     return interesting || facts.ligands[0];
   }
 
-  /* ============================== rendering: facts / ligands / chains ============================== */
+  /* ============================== rendering: who it is, what it is made of ============================== */
+  // Three surfaces, in order of how often you need them:
+  //   the name, top left          -- always, four characters and a line of prose
+  //   the parts, right edge       -- the ligands and chains, as marks you can click
+  //   the sheet, on demand        -- everything else, only once you ask the name for it
+  // PDB titles are stored in block capitals, so they have to be lowered to be readable -- but
+  // lowering them flattens the real acronyms and numerals too ("HIV-1 protease" -> "hiv-1
+  // protease", "anhydrase II" -> "anhydrase ii"). These are the ones that actually turn up in
+  // entry titles; anything else is left as the sentence case it was lowered to.
+  var KEEP_CAPS = /\b(ii|iii|iv|vi|vii|viii|ix|xi|xii|dna|rna|hiv|sars|cov|atp|adp|gtp|gdp|nad|nadp|fad|cys|his|ser|trna|mrna|egfr|gpcr|ph|nmr|em|cryo-em|abl|akt|braf|kras|p53|cdk|mapk|pka|pkc|cox|ace|mao|gaba|ampa|nmda|lsd|dmso|peg|edta|fmn|uv|ir|3d|2d)\b/g;
+  function sentenceCase(s){
+    if(!s) return "";
+    var t = s.trim();
+    if(t === t.toUpperCase()) t = t.toLowerCase();
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    return t.replace(KEEP_CAPS, function(w){ return w.toUpperCase(); });
+  }
+
+  function setWho(id, sub, meta){
+    whoId.textContent = id;
+    whoSub.textContent = sub || "";
+    whoMeta.innerHTML = (meta || []).map(function(m){ return "<span>" + esc(m) + "</span>"; }).join("");
+  }
+
+  function addPart(label, tipName, tipKey, onPick, color){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "part";
+    b.textContent = label;
+    if(color) b.style.borderBottomColor = color;
+    var tip = document.createElement("span");
+    tip.className = "tip";
+    tip.innerHTML = "<b>" + esc(tipName) + "</b>" + (tipKey ? "<i>" + esc(tipKey) + "</i>" : "");
+    b.appendChild(tip);
+    b.addEventListener("click", onPick);
+    railRight.appendChild(b);
+    return b;
+  }
+
+  function renderParts(facts){
+    railRight.innerHTML = "";
+    if(!facts) return;
+    var shownLigands = facts.ligands.filter(function(l){ return !EXCLUDE_LIGAND_CODES.has(l.code.toUpperCase()); });
+    if(!shownLigands.length) shownLigands = facts.ligands.slice(0, 3);
+    shownLigands.slice(0, 6).forEach(function(l){
+      addPart(l.code, titleCase(l.name || l.code), "pocket", function(){ runCommand("show binding pocket " + l.code); });
+    });
+    if(shownLigands.length && facts.chains.length){
+      var gap = document.createElement("div");
+      gap.className = "gap";
+      railRight.appendChild(gap);
+    }
+    facts.chains.slice(0, 10).forEach(function(c, i){
+      // The tick under a chain letter is the legend for "colour by chain". It is drawn only
+      // once that colouring is actually on screen (see paintChainTicks), so the rail can never
+      // claim chain B is blue while the structure in front of you has it in Mol*'s own colours.
+      var b = addPart(c.chain, titleCase(c.name || ("chain " + c.chain)), "highlight",
+        function(){ runCommand("highlight chain " + c.chain); });
+      b.dataset.chainColor = CHAIN_PALETTE[i % CHAIN_PALETTE.length];
+    });
+  }
+
+  // The sheet shows one of two things: the entry behind what is on the bench (opened from its
+  // name) or the last result worth laying out (opened from the line that announced it).
+  var lastResultHtml = null;
+  function openResult(){
+    if(!lastResultHtml) return;
+    sheetBody.innerHTML = lastResultHtml;
+    animateHeroScores(sheetBody);
+    setSheet(true);
+  }
+
+  function paintChainTicks(on){
+    Array.prototype.forEach.call(railRight.querySelectorAll("[data-chain-color]"), function(b){
+      b.style.borderBottomColor = on ? b.dataset.chainColor : "";
+    });
+  }
+
+  function factRow(k, v, prose){
+    return '<div class="fact"><div class="k">' + esc(k) + '</div><div class="v' + (prose ? " prose" : "") + '">' + v + '</div></div>';
+  }
+
+  function renderSheet(facts){
+    var f = facts;
+    var html = '<h2>' + esc(f.id.toUpperCase()) + '</h2>' +
+      '<p class="lede">' + esc(sentenceCase(f.title)) + '</p>';
+    html += factRow("method", esc((f.method || "not recorded").toLowerCase()));
+    html += factRow("resolution", f.resolution ? esc(f.resolution.toFixed(2)) + " &Aring;" : "not applicable");
+    if(f.organisms.length) html += factRow("organism", esc(f.organisms.join(", ")), true);
+    if(f.genes.length) html += factRow("gene", esc(f.genes.join(", ")));
+    if(f.chains.length){
+      html += factRow("chains", f.chains.map(function(c){
+        return '<b>' + esc(c.chain) + '</b> ' + esc(titleCase(c.name || ""));
+      }).join("<br>"));
+    }
+    if(f.ligands.length){
+      html += factRow("bound", f.ligands.map(function(l){
+        return '<b>' + esc(l.code) + '</b> ' + esc(titleCase(l.name || ""));
+      }).join("<br>"));
+    }
+    html += factRow("entry",
+      '<a href="https://www.rcsb.org/structure/' + esc(f.id) + '" target="_blank" rel="noopener">rcsb</a>' +
+      ' &nbsp; <a href="https://www.ebi.ac.uk/pdbe/entry/pdb/' + esc(f.id.toLowerCase()) + '" target="_blank" rel="noopener">pdbe</a>');
+    sheetBody.innerHTML = html;
+  }
+
   function renderFacts(facts){
-    currentEntry.innerHTML = '<b>' + esc(facts.id) + '</b> &middot; ' + esc(facts.title.length > 60 ? facts.title.slice(0,57)+'...' : facts.title);
-
-    factsList.innerHTML = "";
-
-    var longRows = [
-      ["Title", facts.title || " - "],
-      ["Organism", facts.organisms.length ? facts.organisms.join(", ") : " - "]
-    ];
-    longRows.forEach(function(r){
-      var div = document.createElement("div");
-      div.className = "fact";
-      div.innerHTML = '<div class="k">' + esc(r[0]) + '</div><div class="v">' + esc(r[1]) + "</div>";
-      factsList.appendChild(div);
-    });
-
-    var grid = document.createElement("div");
-    grid.className = "stat-grid";
-    grid.style.margin = "10px 0";
-    var tiles = [
-      ["Method", facts.method || " - "],
-      ["Resolution", facts.resolution ? facts.resolution.toFixed(2) + " Å" : " - "],
-      ["Chains", facts.chains.length ? facts.chains.map(function(c){return c.chain;}).join(", ") : " - "],
-      ["Gene", facts.genes.length ? facts.genes.join(", ") : " - "]
-    ];
-    tiles.forEach(function(t){
-      var tile = document.createElement("div");
-      tile.className = "stat-tile";
-      tile.title = t[1];
-      tile.innerHTML = '<div class="k">' + esc(t[0]) + '</div><div class="v">' + esc(t[1]) + "</div>";
-      grid.appendChild(tile);
-    });
-    factsList.appendChild(grid);
-
-    var verifyDiv = document.createElement("div");
-    verifyDiv.className = "fact";
-    verifyDiv.innerHTML = '<div class="k">Verify</div><div class="v"><a href="https://www.rcsb.org/structure/' + esc(facts.id) +
-      '" target="_blank" rel="noopener">RCSB entry ' + esc(facts.id) + ' &#8599;</a> &middot; ' +
-      '<a href="https://www.ebi.ac.uk/pdbe/entry/pdb/' + esc(facts.id.toLowerCase()) + '" target="_blank" rel="noopener">PDBe &#8599;</a></div>';
-    factsList.appendChild(verifyDiv);
-    factsSection.hidden = false;
-
-    ligandTags.innerHTML = "";
-    if(facts.ligands.length){
-      var primary = primaryLigand(facts);
-      facts.ligands.forEach(function(l){
-        var tag = document.createElement("span");
-        tag.className = "tag" + (primary && l.code === primary.code ? " primary" : "");
-        tag.textContent = l.code + (l.name && l.name.toLowerCase() !== l.code.toLowerCase() ? "  -  " + titleCase(l.name) : "");
-        tag.title = "Show binding pocket around " + l.code;
-        tag.addEventListener("click", function(){ runCommand("show binding pocket " + l.code); });
-        ligandTags.appendChild(tag);
-      });
-      ligandSection.hidden = false;
-    } else {
-      ligandSection.hidden = true;
-    }
-
-    chainTags.innerHTML = "";
-    if(facts.chains.length){
-      facts.chains.forEach(function(c, i){
-        var tag = document.createElement("span");
-        tag.className = "tag";
-        tag.style.borderColor = CHAIN_PALETTE[i % CHAIN_PALETTE.length];
-        tag.textContent = "Chain " + c.chain;
-        tag.title = c.name;
-        tag.addEventListener("click", function(){ runCommand("highlight chain " + c.chain); });
-        chainTags.appendChild(tag);
-      });
-      chainSection.hidden = false;
-    } else {
-      chainSection.hidden = true;
-    }
+    var meta = [];
+    if(facts.resolution) meta.push(facts.resolution.toFixed(2) + " \u00c5");
+    if(facts.method) meta.push(facts.method.toLowerCase().replace(/\bx-ray diffraction\b/, "x-ray"));
+    setWho(facts.id.toUpperCase(), sentenceCase(facts.title), meta);
+    renderParts(facts);
+    renderSheet(facts);
   }
 
   /* ============================== load flow ============================== */
   async function loadPdbId(pdbId, opts){
     opts = opts || {};
     var id = pdbId.toLowerCase();
-    viewerHint.hidden = false; viewerHint.textContent = "Loading " + pdbId.toUpperCase() + "...";
+    viewerHint.hidden = false; viewerHint.textContent = pdbId.toUpperCase();
     try{
       var facts = await buildEntryFacts(id);
       if(!opts.skipReload){
-        await viewerInstance.visual.update({ moleculeId: id, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
+        await viewerInstance.visual.update({ moleculeId: id, visualStyle: DEFAULT_FULL_VIEW_STYLE, bgColor: currentViewerBg() }, true);
         syncViewerBg();
       }
       currentPdbId = id;
@@ -1698,16 +1563,12 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       customDataActive = false;
       if(lastDockedForPdbId !== id){ lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null; }
       renderFacts(facts);
+      if(!opts.skipReload){ await waitForLoadSettle(); fitCamera(); }
       viewerHint.hidden = true;
-      retrigger(currentEntry, "is-fresh");
       if(!opts.skipReload) triggerScanSweep();
-      if(!opts.silent){
-        var lig = primaryLigand(facts);
-        var msg = "Loaded <b>" + esc(facts.id) + "</b>  -  " + esc(titleCase(facts.title.split(",")[0].toLowerCase())) + ".";
-        if(facts.resolution) msg += " " + facts.resolution.toFixed(2) + " Å, " + esc(facts.method) + ".";
-        if(lig) msg += " Bound ligand: <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ").";
-        addMessage("assistant", msg);
-      }
+      // Nothing is said here on purpose. The name, the organism line and the ligand codes have
+      // all just appeared on screen; a sentence repeating them would be the wordiest thing in
+      // the app and would cover the structure it is describing.
       return facts;
     } catch(err){
       viewerHint.hidden = true;
@@ -1740,7 +1601,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       var alts = ids.slice(1, 4);
       var topLoaded = await loadPdbId(top);
       if(alts.length){
-        var bubble = addMessage("assistant", "Other matches for '" + esc(query) + "':");
+        var bubble = addMessage("assistant", "<i>also matched</i>");
         addExampleChips(bubble, alts.map(function(a){ return {label: a, value: a}; }), function(id){ searchAndLoad(id); });
       }
       return !!topLoaded;
@@ -1757,9 +1618,9 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     var format = /\.(cif|mmcif)$/.test(lower) ? "mmcif" : "pdb";
     var blob = new Blob([text], { type: "text/plain" });
     var url = URL.createObjectURL(blob);
-    viewerHint.hidden = false; viewerHint.textContent = "Loading " + file.name + "...";
+    viewerHint.hidden = false; viewerHint.textContent = file.name;
     try{
-      await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
+      await viewerInstance.visual.update({ customData: { url: url, format: format, binary: false }, visualStyle: DEFAULT_FULL_VIEW_STYLE, bgColor: currentViewerBg() }, true);
       syncViewerBg();
       currentPdbId = null;
       entryFacts = null;
@@ -1767,8 +1628,9 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       pocketModeActive = false;
       setPocketFocus(false);
       lastDockedPosePdb = null; lastDockedComplexPdb = null; lastDockedForPdbId = null; lastDockedPoseChain = null;
-      currentEntry.innerHTML = '<b>' + esc(file.name) + '</b> &middot; local file';
-      factsSection.hidden = true; ligandSection.hidden = true; chainSection.hidden = true;
+      setWho(file.name.replace(/\.[^.]+$/, "").slice(0, 16), "Opened from this machine.", ["local file"]);
+      railRight.innerHTML = "";
+      sheetBody.innerHTML = '<h2>' + esc(file.name) + '</h2><p class="lede">Opened from this machine, so there is no catalogue entry behind it \u2014 no organism, method or resolution.</p>';
       viewerHint.hidden = true;
       addMessage("assistant", "Loaded local file <b>" + esc(file.name) + "</b>. Structure facts and auto ligand lookup aren't available for uploaded files, but viewer commands (spin, cartoon, surface, highlight residue...) work normally.");
     } catch(err){
@@ -1845,17 +1707,20 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         // component enhancePocketSurroundings() dresses up, as the native-ligand path gets for free.
         var poseChain = lastDockedPoseChain || "Z";
         var complexBlobUrl = URL.createObjectURL(new Blob([lastDockedComplexPdb], { type: "text/plain" }));
-        await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, ligandView: { label_comp_id: "LIG", auth_asym_id: poseChain } }, true);
+        await viewerInstance.visual.update({ customData: { url: complexBlobUrl, format: "pdb", binary: false }, ligandView: { label_comp_id: "LIG", auth_asym_id: poseChain }, bgColor: currentViewerBg() }, true);
         syncViewerBg();
         pocketModeActive = true;
         loading.parentElement.remove();
-        addMessage("assistant", "Here's your docked molecule in the <b>" + esc(lig.code) + "</b> pocket, with the surrounding residues (within 5 Å) and their hydrogen bonds to it shown  -  the native ligand (and any other bound molecules) are hidden so only your own structure shows.");
+        addMessage("assistant", "Your pose in the <b>" + esc(lig.code) + "</b> pocket. Dashes are hydrogen bonds \u2014 " +
+          "<span style=\"color:#e6399b\">magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts. " +
+          esc(lig.code) + " itself is hidden, so what you see is only your molecule.");
       } else {
-        await viewerInstance.visual.update({ moleculeId: currentPdbId, ligandView: { label_comp_id: lig.code, auth_asym_id: lig.chain } }, true);
+        await viewerInstance.visual.update({ moleculeId: currentPdbId, ligandView: { label_comp_id: lig.code, auth_asym_id: lig.chain }, bgColor: currentViewerBg() }, true);
         syncViewerBg();
         pocketModeActive = true;
         loading.parentElement.remove();
-        addMessage("assistant", "Here's the binding pocket around <b>" + esc(lig.code) + "</b> (" + esc(titleCase(lig.name)) + ")  -  residues within 5 Å, with hydrogen bonds shown as dashed lines.");
+        addMessage("assistant", "<b>" + esc(lig.code) + "</b> and everything within 5 \u00c5. Dashes are hydrogen bonds \u2014 " +
+          "<span style=\"color:#e6399b\">magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts.");
       }
       setPocketFocus(true);
       // The ligandView reload's own promise can resolve before Mol* has finished actually building
@@ -1873,10 +1738,13 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
 
   async function restoreFullStructure(){
     if(pocketModeActive && currentPdbId){
-      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE, bgColor: currentViewerBg() }, true);
       syncViewerBg();
       pocketModeActive = false;
       setPocketFocus(false);
+      paintChainTicks(false);
+      await waitForLoadSettle();
+      fitCamera();
     }
   }
 
@@ -1945,14 +1813,16 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     if(!entryFacts || entryFacts.chains.length < 2){
       var chain = defaultChain();
       await viewerInstance.visual.clearSelection();
-      addMessage("assistant", "This structure only has one polymer chain, so there's nothing extra to distinguish  -  chain <b>" + esc(chain) + "</b> is already one color.");
+      addMessage("assistant", "One chain only \u2014 <b>" + esc(chain) + "</b> is already a single colour.");
       return;
     }
     var data = entryFacts.chains.map(function(c, i){ return { auth_asym_id: c.chain, color: CHAIN_PALETTE[i % CHAIN_PALETTE.length] }; });
     try{
       await viewerInstance.visual.clearSelection();
       await viewerInstance.visual.select({ data: data });
-      addMessage("assistant", "Colored each chain differently: " + entryFacts.chains.map(function(c,i){ return '<b style="color:'+CHAIN_PALETTE[i%CHAIN_PALETTE.length]+'">'+esc(c.chain)+"</b>"; }).join(", ") + ".");
+      paintChainTicks(true);
+      // The rail down the right-hand side now carries the key, so saying it again here would
+      // just be the same information in a less useful place.
     } catch(err){
       addMessage("assistant", "Couldn't color by chain  -  " + esc(err.message) + ".");
     }
@@ -1962,17 +1832,19 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     if(!need()) return;
     var loading = addLoadingMessage("Switching to " + label);
     try{
-      var opts = { visualStyle: style };
+      var opts = { visualStyle: style, bgColor: currentViewerBg() };
       if(currentPdbId) opts.moleculeId = currentPdbId;
       await viewerInstance.visual.update(opts, true);
       syncViewerBg();
       pocketModeActive = false;
       setPocketFocus(false);
+      paintChainTicks(false);
+      await waitForLoadSettle();
+      fitCamera();
       loading.parentElement.remove();
-      addMessage("assistant", "Switched to " + label + " representation.");
     } catch(err){
       loading.parentElement.remove();
-      addMessage("assistant", "Couldn't switch representation  -  " + esc(err.message) + ".");
+      addMessage("assistant", "Couldn\u2019t switch representation \u2014 " + esc(err.message) + ".");
     }
   }
 
@@ -1995,7 +1867,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     if(!need()) return;
     await viewerInstance.visual.clearSelection();
     if(pocketModeActive && currentPdbId){
-      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE }, true);
+      await viewerInstance.visual.update({ moleculeId: currentPdbId, visualStyle: DEFAULT_FULL_VIEW_STYLE, bgColor: currentViewerBg() }, true);
       pocketModeActive = false;
     } else {
       await viewerInstance.visual.reset({ camera: true, theme: true });
@@ -2004,7 +1876,8 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     syncViewerBg();
     await viewerInstance.visual.toggleSpin(false, false);
     await viewerInstance.visual.visibility({ het: true, water: true, polymer: true });
-    addMessage("assistant", "Reset to the default view.");
+    paintChainTicks(false);
+    fitCamera();
   }
 
   function answerFacts(text){
@@ -2033,20 +1906,14 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   }
 
   function showHelp(){
+    // Deliberately short. Every view control is a mark on the left rail with its own letter, and
+    // "?" names all of them at once -- repeating that list here as prose would be the wordiest
+    // screen in the app, explaining things you can already see.
     addMessage("assistant",
-      "Here's what I can do once a structure is loaded:<br>" +
-      "&bull; <b>'show the binding pocket'</b> / 'show pocket E20'  -  zoom into a ligand's pocket<br>" +
-      "&bull; <b>'highlight residues 50-60'</b> / 'highlight residue 57 chain A'<br>" +
-      "&bull; <b>'Find me Tyr453'</b> / 'Y453'  -  jump to a residue cited in a paper (also works in the search box)<br>" +
-      "&bull; <b>'highlight chain B'</b> / 'color by chain'<br>" +
-      "&bull; <b>'show surface'</b> / 'show cartoon' / 'show ball and stick' / 'show spacefill'<br>" +
-      "&bull; <b>'spin'</b> / 'stop'<br>" +
-      "&bull; <b>'hide water'</b> / 'show water' / 'hide ligand'<br>" +
-      "&bull; <b>'reset'</b>  -  back to the default view<br>" +
-      "&bull; Ask facts: <b>'what's the resolution'</b>, 'what organism is this from', 'what ligands are bound'<br>" +
-      "&bull; <b>'dock aspirin in this'</b>  -  design/look up a molecule and dock it into the loaded structure<br>" +
-      "&bull; <b>'screen aspirin, ibuprofen, caffeine'</b>  -  dock several candidates and rank them<br>" +
-      "&bull; To load something new: <b>'load 1CBS'</b> or just type a protein's name"
+      "Type a protein\u2019s name or a PDB code to load it. Then: " +
+      "<b>pocket</b>, <b>highlight 50-60</b>, <b>Tyr453</b>, <b>chain B</b>, " +
+      "<b>dock aspirin in this</b>, <b>screen aspirin, ibuprofen, caffeine</b>. " +
+      "Press <b>?</b> to name every mark, <b>\u2318K</b> for the rest."
     );
   }
 
@@ -2161,28 +2028,29 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   // workflow, which the user triggered without asking to see the sketcher at all.
   function setDesignerView(showDesigner, silent){
     // The pocket-focus depth-of-field effect is a real per-frame render cost (a screen-space blur
-    // pass), not just a visual flag -- left on while the protein viewer is hidden behind the
-    // designer, it keeps costing that every frame for a view nobody's looking at, and was still on
-    // (now blurring the whole structure, not just a pocket) if the user came back without an action
-    // that explicitly resets it. Only pocketModeActive gates whether the structure itself needs
-    // restoring (see restoreFullStructure) -- this just turns the effect off, which is always safe.
+    // pass), not just a visual flag -- left on while the structure is hidden behind the sketch
+    // sheet it keeps costing that every frame for a view nobody is looking at. Only
+    // pocketModeActive gates whether the structure needs restoring (see restoreFullStructure);
+    // this just turns the effect off, which is always safe.
     if(showDesigner) setPocketFocus(false);
+    // "silent" means a workflow is passing through the designer to build or dock a molecule
+    // without ever showing it: mount it off-screen, do the work, leave the bench on screen.
     if(silent){
       designerView.hidden = false;
-      designerView.classList.toggle("designer-offscreen", showDesigner);
+      designerView.style.visibility = showDesigner ? "hidden" : "";
+      designerView.style.pointerEvents = showDesigner ? "none" : "";
       if(!showDesigner) designerView.hidden = true;
       if(showDesigner) initMoleculeDesigner();
       return;
     }
     function applyView(){
-      designerView.classList.remove("designer-offscreen");
-      proteinLayout.hidden = showDesigner;
+      designerView.style.visibility = "";
+      designerView.style.pointerEvents = "";
+      benchView.hidden = showDesigner;
       designerView.hidden = !showDesigner;
-      viewToggleBtn.textContent = showDesigner ? "Protein viewer" : "Molecule designer";
-      if(showDesigner) initMoleculeDesigner();
+      drawBtn.setAttribute("aria-pressed", showDesigner ? "true" : "false");
+      if(showDesigner){ initMoleculeDesigner(); } else { askInput.focus(); }
     }
-    // A free cross-fade between the two full-screen views where the API exists; a plain instant
-    // swap everywhere else (incl. prefers-reduced-motion, which the API itself already respects).
     if(document.startViewTransition) document.startViewTransition(applyView);
     else applyView();
   }
@@ -2199,7 +2067,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         sketcherHost.appendChild(sketcherEl);
         designerViewer = new PDBeMolstarPlugin();
       } catch(err){
-        sketcherHost.innerHTML = '<div class="empty-card" style="margin:16px;">The molecule designer failed to load: ' + esc(err.message) + '</div>';
+        sketcherHost.innerHTML = '<div class="note" style="margin:18px;">The drawing tool did not load \u2014 ' + esc(err.message) + '</div>';
         throw err;
       }
     })();
@@ -2296,7 +2164,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
         });
         designerViewerRendered = true;
       } else {
-        await designerViewer.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false }, visualStyle: "ball-and-stick" }, true);
+        await designerViewer.visual.update({ customData: { url: blobUrl, format: "sdf", binary: false }, visualStyle: "ball-and-stick", bgColor: currentViewerBg() }, true);
         syncViewerBg();
       }
       designerViewerHint.hidden = true;
@@ -2344,7 +2212,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       var dy = s < -0.3 ? -2 : (s > 0.3 ? 8 : 3);
       return '<text class="radar-label" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + dy).toFixed(1) + '" text-anchor="' + anchor + '">' + a.label + "</text>";
     }).join("");
-    return '<svg viewBox="0 0 200 184" aria-hidden="true">' +
+    return '<svg class="shape" viewBox="0 0 200 184" aria-hidden="true">' +
       spokes +
       '<polygon class="radar-grid" points="' + halfRing + '"/>' +
       '<polygon class="radar-guideline" points="' + gridRing + '"/>' +
@@ -2354,26 +2222,20 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   }
 
   function renderDesignerProps(p){
-    designerPropsList.innerHTML = '<div class="props-radar">' + buildPropsRadarSvg(p) + "</div>";
+    designerPropsList.innerHTML = buildPropsRadarSvg(p);
     var tiles = [
-      ["Formula", p.formula],
-      ["Mol. weight", p.weight.toFixed(2) + " g/mol"],
+      ["formula", p.formula],
+      ["mass", p.weight.toFixed(2) + " g/mol"],
       ["cLogP", p.logP.toFixed(2)],
-      ["LogS", p.logS.toFixed(2)],
-      ["Polar surface", p.tpsa.toFixed(1) + " &Aring;&sup2;"],
-      ["H-bond D/A", p.hbd + " / " + p.hba],
-      ["Rotatable bonds", String(p.rotB)],
-      ["Stereocenters", String(p.stereo)]
+      ["logS", p.logS.toFixed(2)],
+      ["TPSA", p.tpsa.toFixed(1) + " &Aring;&sup2;"],
+      ["HBD / HBA", p.hbd + " / " + p.hba],
+      ["rotatable", String(p.rotB)],
+      ["stereocentres", String(p.stereo)]
     ];
-    var grid = document.createElement("div");
-    grid.className = "stat-grid";
-    tiles.forEach(function(t){
-      var tile = document.createElement("div");
-      tile.className = "stat-tile";
-      tile.innerHTML = '<div class="k">' + esc(t[0]) + '</div><div class="v">' + t[1] + "</div>";
-      grid.appendChild(tile);
-    });
-    designerPropsList.appendChild(grid);
+    designerPropsList.insertAdjacentHTML("beforeend", tiles.map(function(t){
+      return '<div class="fact"><div class="k">' + esc(t[0]) + '</div><div class="v">' + t[1] + "</div></div>";
+    }).join(""));
     designerPropsSection.hidden = false;
   }
 
@@ -2454,13 +2316,13 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       });
       dockConsoleClear();
       if(currentPdbId !== dockedPdbId){
-        dockStatus.textContent = "Docking finished, but a different structure is loaded now -- result discarded.";
-        addMessage("assistant", "The dock into <b>" + esc(dockedPdbId.toUpperCase()) + "</b> finished, but you've since loaded a different structure, so I didn't apply it. Ask me to dock again if you still want that result.");
+        dockStatus.textContent = "Finished, but a different structure is loaded now, so the result was dropped.";
+        addMessage("assistant", "The dock into <b>" + esc(dockedPdbId.toUpperCase()) + "</b> finished after you loaded something else, so it was dropped.");
         setDesignerView(false, silent);
         return;
       }
 
-      dockStatus.textContent = "Docked in " + data.elapsedSeconds + "s against the " + esc(lig.code) + " pocket.";
+      dockStatus.textContent = data.elapsedSeconds + " s against the " + esc(lig.code) + " pocket.";
       dockResults.innerHTML = data.poses.map(function(p){
         return '<div class="risk-row"><span>Pose ' + p.rank + '</span><span class="v mono">' + p.affinity.toFixed(2) + ' kcal/mol</span></div>';
       }).join("");
@@ -2473,42 +2335,57 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       await viewerInstance.visual.update({ customData: { url: blobUrl, format: "pdb", binary: false } }, false);
       syncViewerBg();
       setDesignerView(false, silent);
-      // Deliberately no extra camera re-focus here: re-zooming onto the pose chain on top of the
-      // designer<->viewer transition this just triggered (two camera-affecting changes racing each
-      // other) was empirically unreliable (a transient black frame). The receptor is already framed
-      // from when it was first loaded, which DOF alone already reads correctly.
-      setPocketFocus(true);
 
+      // A docking run produces a dozen numbers and three caveats. One of those numbers is the
+      // answer, so the line under the structure carries that one and nothing else; the rest goes
+      // on the sheet, where there is room to lay it out and to say what a Vina score is not.
       var best = data.poses[0];
       var le = (lastDesignedHeavyAtoms && lastDesignedHeavyAtoms > 0) ? (-best.affinity / lastDesignedHeavyAtoms) : null;
-      var poseRows = data.poses.map(function(p){
-        return '<div class="risk-row"><span>Pose ' + p.rank + '</span><span class="v mono">' + p.affinity.toFixed(2) + ' kcal/mol</span></div>';
-      }).join("");
-      var statRows = '<div class="risk-row"><span>Best affinity (Vina score)</span><span class="hero-score" data-value="' + best.affinity.toFixed(2) + '" data-suffix=" kcal/mol">0.00 kcal/mol</span></div>';
-      if(le !== null){
-        statRows += '<div class="risk-row"><span>Ligand efficiency</span><span class="v mono">' + le.toFixed(2) + ' kcal/mol per heavy atom</span></div>';
-      }
+      var rows = factRow("best", '<span class="hero-score" data-value="' + best.affinity.toFixed(2) + '" data-suffix=" kcal/mol">0.00 kcal/mol</span>');
+      if(le !== null) rows += factRow("efficiency", le.toFixed(2) + " per heavy atom");
+      var delta = null;
       if(data.nativeLigandAffinity !== null && data.nativeLigandAffinity !== undefined){
-        var delta = best.affinity - data.nativeLigandAffinity;
-        statRows += '<div class="risk-row"><span>' + esc(lig.code) + ' (native ligand) scored the same way</span><span class="v mono">' + data.nativeLigandAffinity.toFixed(2) + ' kcal/mol</span></div>';
-        statRows += '<div class="risk-row"><span>Difference vs. native ligand</span><span class="v mono">' + (delta > 0 ? "+" : "") + delta.toFixed(2) + ' kcal/mol</span></div>';
+        delta = best.affinity - data.nativeLigandAffinity;
+        rows += factRow(esc(lig.code) + ", same way", data.nativeLigandAffinity.toFixed(2) + " kcal/mol");
+        rows += factRow("difference", (delta > 0 ? "+" : "") + delta.toFixed(2) + " kcal/mol");
       }
       var lit = data.nativeLigandLiterature;
-      var litHtml = "";
       if(lit && lit.activities && lit.activities.length){
         var topAct = lit.activities[0];
-        statRows += '<div class="risk-row"><span>' + esc(lig.code) + ' real literature potency</span><span class="v mono">' +
-          esc(topAct.type) + ' = ' + esc(topAct.value) + ' ' + esc(topAct.units) + '</span></div>';
-        litHtml = '<div class="hint" style="margin-top:7px;">Real measurement, not a prediction: <a href="https://www.ebi.ac.uk/chembl/explore/compound/' +
-          esc(lit.chemblId) + '" target="_blank" rel="noopener">' + esc(lit.chemblId) + '</a> (ChEMBL) against <b>' + esc(topAct.target || "an unspecified target") + '</b>' +
-          (topAct.organism ? " in " + esc(topAct.organism) : "") + (topAct.year ? ", " + esc(topAct.year) : "") +
-          '. Worth checking that target/organism actually matches this structure before treating it as directly comparable &mdash; ChEMBL often only has data from a related assay, not this exact protein.</div>';
+        rows += factRow(esc(lig.code) + ", measured",
+          esc(topAct.type) + " = " + esc(topAct.value) + " " + esc(topAct.units) +
+          ' &nbsp;<a href="https://www.ebi.ac.uk/chembl/explore/compound/' + esc(lit.chemblId) +
+          '" target="_blank" rel="noopener">' + esc(lit.chemblId) + "</a>");
       }
-      var msg = "Docked the designed molecule into the <b>" + esc(lig.code) + "</b> pocket with AutoDock Vina.<br>" + statRows +
-        "<div class=\"hint\" style=\"margin-top:7px;\">More negative Vina scores predict a tighter fit; ligand efficiency (score per heavy atom) lets you compare molecules of different sizes on equal footing" +
-        (data.nativeLigandAffinity !== null && data.nativeLigandAffinity !== undefined ? "; the native-ligand row re-scores that structure's own co-crystallized drug with the identical scoring function and grid, as a like-for-like reference point" : "") +
-        ". All of this is a Vina docking score, not a validated binding affinity (Ki/IC50) &mdash; useful for ranking your own designs against each other and against the native ligand, not for absolute potency claims.</div>" + litHtml;
-      addMessage("assistant", msg);
+      rows += factRow("poses", data.poses.map(function(p){
+        return "<b>" + p.rank + "</b> " + p.affinity.toFixed(2);
+      }).join("<br>"));
+      rows += factRow("took", data.elapsedSeconds + " s");
+
+      var notes = '<div class="note">A Vina score ranks fits; it is not a measured affinity. ' +
+        'More negative means a tighter predicted fit, and efficiency divides that by heavy-atom ' +
+        'count so molecules of different sizes can be compared.' +
+        (delta !== null ? " The native-ligand row re-scores this structure\u2019s own co-crystallised drug on the identical grid, as a like-for-like reference." : "") +
+        "</div>";
+      if(lit && lit.activities && lit.activities.length){
+        notes += '<div class="note">The measured value is real, from ChEMBL, but often from a related assay rather than this exact protein. Check the target before comparing.</div>';
+      }
+      lastResultHtml = '<h2>' + best.affinity.toFixed(2) + '</h2>' +
+        '<p class="lede">kcal/mol, into the ' + esc(lig.code) + ' pocket of ' + esc(dockedPdbId.toUpperCase()) + '. AutoDock Vina, on this machine.</p>' +
+        rows + notes;
+
+      var verdict = "<b>" + best.affinity.toFixed(2) + " kcal/mol</b> into the <b>" + esc(lig.code) + "</b> pocket";
+      if(delta !== null){
+        verdict += delta < 0 ? ", " + Math.abs(delta).toFixed(2) + " better than " + esc(lig.code) + " itself"
+                             : ", " + delta.toFixed(2) + " weaker than " + esc(lig.code) + " itself";
+      }
+      // Straight into the pocket: a docked pose framed against the whole receptor is a few
+      // dozen atoms inside a few thousand, and depth of field alone just blurs the rest without
+      // making the pose any easier to find. showPocket reloads the receptor-plus-pose complex,
+      // frames the site, and draws the hydrogen bonds -- which is the answer, visually.
+      await showPocket(lig.code);
+      var vb = addMessage("assistant", verdict + ".");
+      addExampleChips(vb, [{ label: "the numbers", value: 1 }], openResult);
     } catch(err){
       dockConsoleClear();
       // The designer pane (where dockStatus lives) is never shown when this runs from the clean
@@ -2573,16 +2450,17 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
   }
 
   async function runDockWorkflow(ligandName, targetName, onStatus){
-    function status(text){ if(onStatus) onStatus(text); }
-    addMessage("assistant", "On it &mdash; finding the <b>" + esc(targetName) + "</b>, pulling up <b>" + esc(ligandName) +
-      "</b>, and docking them together. This can take 30-90 seconds.");
-    status("Finding the " + targetName + "...");
+    function status(text){
+      if(onStatus) onStatus(text);
+      else addLoadingMessage(String(text).replace(/[.\u2026]+$/, ""));
+    }
+    status("Finding " + targetName);
     // Checks searchAndLoad's own success/failure return, not currentPdbId -- on a failed search
     // currentPdbId is left exactly as it was before, so checking it alone would (and used to)
     // silently dock the new ligand into whatever UNRELATED structure happened to already be loaded.
     var found = await searchAndLoad(targetName);
     if(!found){
-      addMessage("assistant", "I couldn't find a structure for '" + esc(targetName) + "', so I can't dock " + esc(ligandName) + " yet. Try loading a specific PDB ID instead.");
+      addMessage("assistant", "No structure found for <b>" + esc(targetName) + "</b>. Try a PDB code instead.");
       return;
     }
     // Captured now (right after the target actually loaded) so the dock-result application below
@@ -2592,12 +2470,10 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       addMessage("assistant", "<b>" + esc(entryFacts.id) + "</b> doesn't have a bound ligand for Vina to center its search on, so I can't dock into it automatically. Try a different structure of the same target, co-crystallized with a ligand.");
       return;
     }
-    status("Looking up " + ligandName + "...");
-    var loading = addLoadingMessage("Looking up " + ligandName);
+    status("Looking up " + ligandName);
     var smiles = await resolveLigandSmiles(ligandName);
-    loading.parentElement.remove();
     if(!smiles){
-      addMessage("assistant", "I couldn't find a structure for '" + esc(ligandName) + "'. Try sketching it yourself in the Molecule Designer instead.");
+      addMessage("assistant", "No structure on file for <b>" + esc(ligandName) + "</b>. Draw it yourself and dock that.");
       return;
     }
     // Runs the designer pipeline off-screen (never switches the visible layout to the sketcher) --
@@ -2618,7 +2494,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       return;
     }
     sketcherEl.setMolecule(OCL.Molecule.fromSmiles(smiles));
-    status("Generating a 3D structure for " + ligandName + "...");
+    status("Building " + ligandName + " in three dimensions");
     await analyzeSketch();
     if(!lastDesignedSdf){
       addMessage("assistant", "Couldn't generate a 3D structure for " + esc(ligandName) + ".");
@@ -2630,7 +2506,7 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
       setDesignerView(false, true);
       return;
     }
-    status("Docking with AutoDock Vina…");
+    status("Docking \u2014 this is the slow part");
     await dockIntoPocket(targetPdbId, true, status); // on success this switches back to the protein viewer and posts the results
   }
 
@@ -2785,81 +2661,32 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     }
   }
 
-  /* ============================== landing (clean start screen) ============================== */
-  var appRevealed = false;
-  function revealApp(){
-    if(appRevealed) return;
-    appRevealed = true;
-    landing.classList.add("landing-hidden");
-    appRoot.classList.remove("app-pending");
-    // Only post the generic onboarding tip when nothing real has happened yet (the landing query
-    // failed, or this is a plain first visit) -- otherwise it buried a real "Loaded X" result as
-    // the most recent reply, which is the one thing the floating ask bar is supposed to show.
-    if(!currentPdbId && !customDataActive){
-      addMessage("assistant",
-        "Ask me things like <i>'show the binding pocket'</i> or <i>'highlight residues 200-210'</i> once a structure is loaded " +
-        "&mdash; or just tell me a protein's name, any time."
-      );
-    }
-  }
-
-  function setLandingStatus(text){ landingStatus.innerHTML = esc(text); }
-
-  async function handleLandingQuery(raw){
-    var text = raw.trim();
-    if(!text) return;
-    landing.classList.add("is-working");
-    setLandingStatus("Working on it...");
-    // Dock commands get the extra live status line (status callback); everything else is routed
-    // through the exact same intent router the chat bar and drawer search use (runCommand), so
-    // verb-stripping, residue lookup, pocket/facts questions etc. all behave identically no matter
-    // which of the three input surfaces the text came in through.
-    var dockCmd = parseDockCommand(text);
-    try{
-      if(dockCmd){
-        addMessage("user", esc(text));
-        await runDockWorkflow(dockCmd.ligand, dockCmd.target, setLandingStatus);
-      } else {
-        setLandingStatus("Thinking...");
-        await runCommand(text);
-      }
-    } catch(err){
-      addMessage("assistant", "Something went wrong &mdash; " + esc(err.message) + ".");
-    }
-    revealApp();
-  }
-
-  /* ============================== command palette ============================== */
-  // Most entries just hand a phrase to runCommand -- the same natural-language dispatcher the chat
-  // box already uses -- instead of calling internal functions directly, so the palette can never
-  // drift out of sync with what the chat itself understands, and a freeform typed query that matches
-  // no fixed entry still does something sensible (forwarded as a chat command) rather than nothing.
-  var paletteItems = [], paletteActiveIndex = 0;
+  /* ============================== the finder ==================================== */
+  // Everything the marks do, plus the things that are rarer than a mark deserves, reachable by
+  // name. Entries hand a phrase to runCommand -- the same router the ask line uses -- so the
+  // finder can never drift out of step with what typing the same words would do.
+  var paletteItems = [], paletteActiveIndex = 0, paletteShown = [];
 
   function buildPaletteCommands(){
     var inDesigner = !designerView.hidden;
-    var railOpen = railPane.classList.contains("rail-open");
     var isLight = document.documentElement.getAttribute("data-theme") === "light";
     return [
-      { label: "Dock LSD in the 5-HT2A receptor", hint: "demo", run: function(){ runCommand("Dock LSD in the 5-HT2A receptor"); } },
-      { label: "Show the binding pocket", hint: "chat", run: function(){ runCommand("show the binding pocket"); } },
-      { label: "Restore full structure", hint: "exit pocket view", run: function(){ restoreFullStructure(); } },
-      { label: inDesigner ? "Switch to protein viewer" : "Open molecule designer", hint: "view", run: function(){ viewToggleBtn.click(); } },
-      { label: railOpen ? "Hide structure info" : "Show structure info", hint: "view", run: function(){ railToggleBtn.click(); } },
-      { label: isLight ? "Switch to dark theme" : "Switch to light theme", hint: "theme", run: function(){ themeToggleBtn.click(); } },
-      { label: "Reset view", hint: "camera", run: function(){ resetView(); } },
-      { label: "Color by chain", hint: "chat", run: function(){ runCommand("color by chain"); } },
-      { label: "Switch to cartoon view", hint: "style", run: function(){ runCommand("cartoon"); } },
-      { label: "Switch to ball-and-stick view", hint: "style", run: function(){ runCommand("ball and stick"); } },
-      { label: "Switch to surface view", hint: "style", run: function(){ runCommand("molecular surface"); } },
-      { label: "Switch to spacefill view", hint: "style", run: function(){ runCommand("spacefill"); } },
-      { label: "Show water", hint: "chat", run: function(){ runCommand("show water"); } },
-      { label: "Hide water", hint: "chat", run: function(){ runCommand("hide water"); } },
-      { label: "Spin structure", hint: "chat", run: function(){ runCommand("spin"); } },
-      { label: "Stop spinning", hint: "chat", run: function(){ runCommand("stop"); } },
-      { label: "Load acetylcholinesterase", hint: "example", run: function(){ runCommand("load acetylcholinesterase"); } },
-      { label: "Load HIV protease", hint: "example", run: function(){ runCommand("show me HIV protease"); } },
-      { label: "Show help", hint: "chat", run: function(){ runCommand("help"); } }
+      { label: "dock LSD in the 5-HT2A receptor", hint: "try it", run: function(){ runCommand("Dock LSD in the 5-HT2A receptor"); } },
+      { label: "another structure", hint: "random", run: function(){ openSomething(); } },
+      { label: "binding pocket", hint: "P", run: function(){ runCommand("show the binding pocket"); } },
+      { label: "whole structure", hint: "exit the pocket", run: function(){ restoreFullStructure(); } },
+      { label: inDesigner ? "back to the structure" : "draw a molecule", hint: "D", run: function(){ setDesignerView(!inDesigner); } },
+      { label: isLight ? "dark" : "light", hint: "T", run: function(){ themeBtn.click(); } },
+      { label: "fit in view", hint: "0", run: function(){ resetView(); } },
+      { label: "color by chain", hint: "H", run: function(){ runCommand("color by chain"); } },
+      { label: "ribbon", hint: "C", run: function(){ runCommand("cartoon"); } },
+      { label: "sticks", hint: "B", run: function(){ runCommand("ball and stick"); } },
+      { label: "surface", hint: "S", run: function(){ runCommand("molecular surface"); } },
+      { label: "spheres", hint: "F", run: function(){ runCommand("spacefill"); } },
+      { label: "water", hint: "W", run: function(){ runCommand(waterShown ? "hide water" : "show water"); } },
+      { label: "spin", hint: "R", run: function(){ runCommand(spinning ? "stop" : "spin"); } },
+      { label: "open a file", hint: "O", run: function(){ fileInput.click(); } },
+      { label: "what it can do", hint: "help", run: function(){ runCommand("help"); } }
     ];
   }
 
@@ -2868,37 +2695,28 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     var ql = q.toLowerCase();
     var matches = ql ? paletteItems.filter(function(c){ return c.label.toLowerCase().indexOf(ql) !== -1; }) : paletteItems.slice();
     var shown = matches.slice();
-    if(q) shown.push({ label: 'Run “' + q + '”', hint: "enter", run: function(){ runCommand(q); } });
+    if(q) shown.push({ label: q, hint: "run it", run: function(){ runCommand(q); } });
     paletteList.innerHTML = "";
     if(!shown.length){
-      paletteList.innerHTML = '<div class="palette-empty">No matching command.</div>';
+      paletteList.innerHTML = '<div class="finder-empty">nothing by that name</div>';
       paletteShown = [];
       return;
     }
     paletteActiveIndex = Math.max(0, Math.min(paletteActiveIndex, shown.length - 1));
     shown.forEach(function(c, i){
       var el = document.createElement("div");
-      el.className = "palette-item" + (i === paletteActiveIndex ? " active" : "");
-      var labelEl = document.createElement("span");
-      labelEl.className = "pi-label";
-      labelEl.textContent = c.label;
-      var hintEl = document.createElement("span");
-      hintEl.className = "pi-hint";
-      hintEl.textContent = c.hint;
-      el.appendChild(labelEl);
-      el.appendChild(hintEl);
+      el.className = "finder-item" + (i === paletteActiveIndex ? " active" : "");
+      el.innerHTML = '<span class="pi-label"></span><span class="pi-hint"></span>';
+      el.firstChild.textContent = c.label;
+      el.lastChild.textContent = c.hint;
       el.addEventListener("mouseenter", function(){ paletteActiveIndex = i; renderPaletteList(); });
       el.addEventListener("mousedown", function(e){ e.preventDefault(); runPaletteItem(c); });
       paletteList.appendChild(el);
     });
     paletteShown = shown;
   }
-  var paletteShown = [];
 
-  function runPaletteItem(c){
-    closePalette();
-    c.run();
-  }
+  function runPaletteItem(c){ closePalette(); c.run(); }
   function openPalette(){
     paletteItems = buildPaletteCommands();
     paletteActiveIndex = 0;
@@ -2907,66 +2725,198 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     renderPaletteList();
     setTimeout(function(){ paletteInput.focus(); }, 0);
   }
-  function closePalette(){
-    paletteOverlay.hidden = true;
-  }
+  function closePalette(){ paletteOverlay.hidden = true; }
 
-  /* ============================== wiring ============================== */
-  chatForm.addEventListener("submit", function(e){
+  /* ============================== the ask line ============================== */
+  askForm.addEventListener("submit", function(e){
     e.preventDefault();
-    var v = chatInput.value;
-    chatInput.value = "";
-    chatInput.style.height = "40px";
-    runCommand(v);
-  });
-  chatInput.addEventListener("keydown", function(e){
-    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); chatForm.requestSubmit(); }
-  });
-  chatInput.addEventListener("input", function(){
-    chatInput.style.height = "40px";
-    chatInput.style.height = Math.min(120, chatInput.scrollHeight) + "px";
+    var v = askInput.value;
+    askInput.value = "";
+    if(v.trim()) runCommand(v);
   });
 
-  function runSearchBoxQuery(raw){
-    // Delegates to the same intent router as the chat bar and the landing box (runCommand already
-    // covers dock commands, residue lookup, and plain structure search, consistently) -- a separate,
-    // partial reimplementation here used to drift out of sync with the other two (e.g. never
-    // stripping a leading "load"/"show me" at all).
-    runCommand(raw);
+  /* ============================== the marks ============================== */
+  // Left rail. Each mark carries the phrase it stands for in data-cmd, so a mark and the same
+  // words typed into the ask line are literally the same action -- there is no second code path
+  // that can behave differently, and the finder's list is built from the same phrases again.
+  var waterShown = false, spinning = false;
+  var styleMarks = Array.prototype.slice.call(railLeft.querySelectorAll("[data-style]"));
+
+  function markCurrentStyle(style){
+    styleMarks.forEach(function(m){
+      m.setAttribute("aria-pressed", m.dataset.style === style ? "true" : "false");
+    });
   }
-  searchBtn.addEventListener("click", function(){ runSearchBoxQuery(searchInput.value); searchInput.value = ""; });
-  searchInput.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){ e.preventDefault(); runSearchBoxQuery(searchInput.value); searchInput.value = ""; }
+
+  railLeft.addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if(!btn) return;
+    if(btn.dataset.toggle === "water"){
+      waterShown = !waterShown;
+      btn.setAttribute("aria-pressed", waterShown ? "true" : "false");
+      runCommand(waterShown ? "show water" : "hide water");
+      return;
+    }
+    if(btn.dataset.toggle === "spin"){
+      spinning = !spinning;
+      btn.setAttribute("aria-pressed", spinning ? "true" : "false");
+      runCommand(spinning ? "spin" : "stop");
+      return;
+    }
+    if(btn.dataset.style) markCurrentStyle(btn.dataset.style);
+    if(btn.dataset.cmd === "reset"){ spinning = false; waterShown = false;
+      railLeft.querySelectorAll("[data-toggle]").forEach(function(m){ m.setAttribute("aria-pressed","false"); });
+      markCurrentStyle(DEFAULT_FULL_VIEW_STYLE);
+    }
+    if(btn.dataset.cmd) runCommand(btn.dataset.cmd);
   });
 
-  uploadBtn.addEventListener("click", function(){ fileInput.click(); });
+  /* ============================== the sheet ============================== */
+  function setSheet(open){
+    sheet.hidden = !open;
+    said.style.visibility = open ? "hidden" : "";
+    whoId.setAttribute("aria-expanded", open ? "true" : "false");
+    if(open) sheetClose.focus();
+  }
+  whoId.addEventListener("click", function(){
+    if(!entryFacts && !customDataActive) return;
+    if(sheet.hidden){
+      if(entryFacts) renderSheet(entryFacts);
+      setSheet(true);
+    } else {
+      setSheet(false);
+    }
+  });
+  sheetClose.addEventListener("click", function(){ setSheet(false); whoId.focus(); });
+
+  /* ============================== foot marks ============================== */
+  namesBtn.addEventListener("click", function(){
+    var on = document.body.classList.toggle("named");
+    namesBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  openBtn.addEventListener("click", function(){ fileInput.click(); });
   fileInput.addEventListener("change", function(){
     if(fileInput.files && fileInput.files[0]) loadFromFile(fileInput.files[0]);
     fileInput.value = "";
   });
+  drawBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
+  backBtn.addEventListener("click", function(){ setDesignerView(false); });
 
-  var QUICK_ACTIONS = [
-    ["Show pocket", "show the binding pocket"],
-    ["Highlight chain A", "highlight chain A"],
-    ["Color by chain", "color by chain"],
-    ["Surface", "show surface"],
-    ["Cartoon", "show cartoon"],
-    ["Spin", "spin"],
-    ["Stop", "stop"],
-    ["Hide water", "hide water"],
-    ["Reset view", "reset"]
+  /* ============================== theme ============================== */
+  function applyTheme(theme){
+    document.documentElement.setAttribute("data-theme", theme);
+    themeBtn.setAttribute("aria-label", theme === "light" ? "Switch to dark" : "Switch to light");
+    // Mol*'s canvas doesn't follow page CSS -- push the matching bench colour to both viewers
+    // (the designer's may not exist yet) so the page never has a seam down the middle.
+    var rgb = currentViewerBg();
+    if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(rgb);
+    if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(rgb);
+  }
+  themeBtn.addEventListener("click", function(){
+    var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    function flip(){ applyTheme(next); try{ localStorage.setItem("pb-theme", next); }catch(e){} }
+    if(document.startViewTransition) document.startViewTransition(flip);
+    else flip();
+  });
+  applyTheme(document.documentElement.getAttribute("data-theme") || "light");
+  try{
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(ev){
+      if(localStorage.getItem("pb-theme")) return;
+      applyTheme(ev.matches ? "dark" : "light");
+    });
+  }catch(e){ /* no matchMedia listener: the boot-time choice stands */ }
+
+  /* ============================== the designer ============================== */
+  var DESIGNER_EXAMPLES = [
+    ["aspirin", "CC(=O)Oc1ccccc1C(=O)O"],
+    ["ibuprofen", "CC(C)Cc1ccc(cc1)C(C)C(=O)O"],
+    ["caffeine", "Cn1cnc2c1c(=O)n(C)c(=O)n2C"],
+    ["donepezil", "COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2"],
+    ["LSD", "CCN(CC)C(=O)C1CN(C2CC3=CNC4=CC=CC(=C34)C2=C1)C"]
   ];
-  QUICK_ACTIONS.forEach(function(qa){
-    var chip = document.createElement("button");
-    chip.type = "button"; chip.className = "chip"; chip.textContent = qa[0];
-    chip.addEventListener("click", function(){ runCommand(qa[1]); });
-    quickActions.appendChild(chip);
+  var exampleTurn = -1;
+  exampleBtn.addEventListener("click", async function(){
+    await initMoleculeDesigner();
+    exampleTurn = (exampleTurn + 1) % DESIGNER_EXAMPLES.length;
+    var ex = DESIGNER_EXAMPLES[exampleTurn];
+    sketcherEl.setMolecule(OCL.Molecule.fromSmiles(ex[1]));
+    designerViewerHint.textContent = ex[0];
+    designerViewerHint.hidden = false;
+  });
+  tidyBtn.addEventListener("click", function(){
+    if(!sketcherEl) return;
+    var mol = sketcherEl.getMolecule();
+    if(!mol || mol.getAllAtoms() === 0) return;
+    mol.inventCoordinates();
+    sketcherEl.setMolecule(mol);
+  });
+  clearBtn.addEventListener("click", function(){
+    if(sketcherEl) sketcherEl.clearAll();
+    designerPropsSection.hidden = true;
+    designerDruglikenessSection.hidden = true;
+    designerReferenceSection.hidden = true;
+    designerCompareSection.hidden = true;
+    lastDesignedSdf = null;
+    designerViewerHint.hidden = false;
+    designerViewerHint.textContent = "draw something, then analyze";
+  });
+  analyzeBtn.addEventListener("click", function(){ analyzeSketch(); });
+  compareInProteinBtn.addEventListener("click", function(){ compareInProteinView(); });
+  dockBtn.addEventListener("click", function(){ dockIntoPocket(currentPdbId, false); });
+
+  /* ============================== the keyboard ============================== */
+  // Every mark has a letter. Press ? and they all say which. Typing goes to the ask line the
+  // moment you start a word, so there is nothing to click first and no box sitting there
+  // waiting to be filled in.
+  var MARK_KEYS = { p:"pocket", s:"surface", c:"ribbon", b:"sticks", f:"spheres", h:"chains", w:"water", r:"spin" };
+
+  function typingInto(el){
+    return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable ||
+                  el.closest("openchemlib-editor") || el.closest("canvas"));
+  }
+
+  document.addEventListener("keydown", function(e){
+    if((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)){
+      e.preventDefault();
+      paletteOverlay.hidden ? openPalette() : closePalette();
+      return;
+    }
+    if(e.key === "Escape"){
+      if(!paletteOverlay.hidden){ closePalette(); return; }
+      if(!sheet.hidden){ setSheet(false); return; }
+      if(document.body.classList.contains("named")){ namesBtn.click(); return; }
+      if(!said.hidden){ said.click(); return; }
+      return;
+    }
+    if(e.metaKey || e.ctrlKey || e.altKey) return;
+    if(typingInto(document.activeElement)){
+      // the ask line is the only text field on the bench: leaving it is Escape, above
+      return;
+    }
+    if(e.key === "?"){ e.preventDefault(); namesBtn.click(); return; }
+    if(!designerView.hidden){
+      var dk = { e:exampleBtn, y:tidyBtn, x:clearBtn, d:backBtn }[e.key.toLowerCase()];
+      if(dk){ e.preventDefault(); dk.click(); }
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if(k === "0"){ e.preventDefault(); railLeft.querySelector('[data-cmd="reset"]').click(); return; }
+    if(k === "t"){ e.preventDefault(); themeBtn.click(); return; }
+    if(k === "o"){ e.preventDefault(); openBtn.click(); return; }
+    if(k === "d"){ e.preventDefault(); drawBtn.click(); return; }
+    if(MARK_KEYS[k]){
+      e.preventDefault();
+      var mark = railLeft.querySelector('[data-name="' + MARK_KEYS[k] + '"]');
+      if(mark) mark.click();
+      return;
+    }
+    // a letter, a digit or a slash with nothing else claiming it starts a question
+    if(e.key === "/" || (e.key.length === 1 && /[a-z0-9]/i.test(e.key))){
+      askInput.focus();
+      if(e.key === "/") e.preventDefault();
+    }
   });
 
-  viewToggleBtn.addEventListener("click", function(){ setDesignerView(designerView.hidden); });
-  railToggleBtn.addEventListener("click", function(){ railPane.classList.toggle("rail-open"); });
-
-  paletteTriggerBtn.addEventListener("click", function(){ paletteOverlay.hidden ? openPalette() : closePalette(); });
   paletteOverlay.addEventListener("mousedown", function(e){ if(e.target === paletteOverlay) closePalette(); });
   paletteInput.addEventListener("input", function(){ paletteActiveIndex = 0; renderPaletteList(); });
   paletteInput.addEventListener("keydown", function(e){
@@ -2975,111 +2925,50 @@ html[data-theme="light"] .pill.risk-high{ color:#b7332f; }
     else if(e.key === "Enter"){ e.preventDefault(); var item = paletteShown[paletteActiveIndex]; if(item) runPaletteItem(item); }
     else if(e.key === "Escape"){ e.preventDefault(); closePalette(); }
   });
-  document.addEventListener("keydown", function(e){
-    if((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)){
-      e.preventDefault();
-      paletteOverlay.hidden ? openPalette() : closePalette();
-    } else if(e.key === "Escape" && !paletteOverlay.hidden){
-      closePalette();
-    }
-  });
 
-  function applyTheme(theme){
-    document.documentElement.setAttribute("data-theme", theme);
-    var label = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
-    themeToggleBtn.title = label;
-    themeToggleBtn.setAttribute("aria-label", label);
-    // Mol*'s own canvas doesn't follow page CSS -- push the matching background to both viewer
-    // instances that currently exist (the designer one may not have been created yet).
-    var rgb = currentViewerBg();
-    if(viewerInstance && viewerInstance.canvas) viewerInstance.canvas.setBgColor(rgb);
-    if(designerViewer && designerViewer.canvas) designerViewer.canvas.setBgColor(rgb);
+  /* ============================== first light ============================== */
+  // There is no splash and no prompt box. The bench opens with something real already on it --
+  // a small, well-known structure, different each time -- because an empty screen asking you to
+  // type is a worse introduction to a protein viewer than a protein.
+  //
+  // Each of these is under ~2500 atoms and sits in the PDBe cache, so the first frame arrives in
+  // about a second even on a cold load; the heavy multi-chain complexes only ever appear once
+  // you ask for one by name.
+  var OPENERS = [
+    ["1EVE",  "acetylcholinesterase with donepezil"],
+    ["4TVG",  "HIV protease with an inhibitor in the flap"],
+    ["1HSG",  "HIV protease with indinavir"],
+    ["2CBA",  "carbonic anhydrase II"],
+    ["1STP",  "streptavidin holding biotin"],
+    ["3ERT",  "oestrogen receptor with tamoxifen"],
+    ["1M17",  "EGFR kinase with erlotinib"],
+    ["4HHB",  "haemoglobin, all four chains"]
+  ];
+  var openerSeen = -1;
+
+  function openSomething(){
+    var i = Math.floor(Math.random() * OPENERS.length);
+    if(i === openerSeen) i = (i + 1) % OPENERS.length;
+    openerSeen = i;
+    return loadPdbId(OPENERS[i][0]);
   }
-  themeToggleBtn.addEventListener("click", function(){
-    var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-    function flip(){ applyTheme(next); try{ localStorage.setItem("pb-theme", next); }catch(e){} }
-    if(document.startViewTransition) document.startViewTransition(flip);
-    else flip();
-  });
-  applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
-  // Keeps following the OS-level setting live, but only until the user makes an explicit choice
-  // above -- the same rule the inline <head> boot script uses (see pb-theme in localStorage).
-  try{
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", function(ev){
-      if(localStorage.getItem("pb-theme")) return;
-      applyTheme(ev.matches ? "light" : "dark");
-    });
-  }catch(e){ /* matchMedia listener unsupported -- the static boot-time detection still applies */ }
-  var chatMinimizeBtn = $("chatMinimizeBtn");
-  chatMinimizeBtn.addEventListener("click", function(){
-    var collapsed = chatPane.classList.toggle("collapsed");
-    chatMinimizeBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    chatMinimizeBtn.title = collapsed ? "Show chat panel" : "Hide chat panel";
-    chatMinimizeBtn.setAttribute("aria-label", collapsed ? "Show chat panel" : "Hide chat panel");
-  });
-  historyToggleBtn.addEventListener("click", function(){
-    var open = chatPane.classList.toggle("history-open");
-    historyToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    // chat-log (older turns) sits directly above chat-latest (the still-live current turn, which
-    // stays visible -- see CSS) when history is open, so scrolling chat-log to its own bottom lands
-    // right at the seam between the two, continuing straight into the current turn below it.
-    if(open) chatLog.scrollTop = chatLog.scrollHeight;
-  });
-  analyzeBtn.addEventListener("click", function(){ analyzeSketch(); });
-  clearSketchBtn.addEventListener("click", function(){
-    if(sketcherEl) sketcherEl.clearAll();
-    designerPropsSection.hidden = true;
-    designerDruglikenessSection.hidden = true;
-    designerReferenceSection.hidden = true;
-    designerCompareSection.hidden = true;
-    lastDesignedSdf = null;
-    designerViewerHint.hidden = false;
-    designerViewerHint.textContent = "Sketch a structure, then click \"Generate 3D & analyze\".";
-  });
-  cleanSketchBtn.addEventListener("click", function(){
-    if(!sketcherEl) return;
-    var mol = sketcherEl.getMolecule();
-    if(!mol || mol.getAllAtoms() === 0) return;
-    mol.inventCoordinates();
-    sketcherEl.setMolecule(mol);
-  });
-  exampleSelect.addEventListener("change", async function(){
-    var smiles = exampleSelect.value;
-    if(!smiles) return;
-    await initMoleculeDesigner();
-    sketcherEl.setMolecule(OCL.Molecule.fromSmiles(smiles));
-    exampleSelect.value = "";
-  });
-  compareInProteinBtn.addEventListener("click", function(){ compareInProteinView(); });
-  dockBtn.addEventListener("click", function(){ dockIntoPocket(currentPdbId, false); });
 
-  mobileTabs.addEventListener("click", function(e){
-    var btn = e.target.closest("button[data-tab]");
-    if(!btn) return;
-    var tab = btn.dataset.tab;
-    Array.prototype.forEach.call(mobileTabs.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b===btn ? "true":"false"); });
-    railPane.classList.toggle("tab-hidden", tab !== "rail");
-    chatPane.classList.toggle("tab-hidden", tab !== "chat");
-  });
-
-  /* ============================== landing wiring ============================== */
-  landingForm.addEventListener("submit", function(e){
-    e.preventDefault();
-    var v = landingInput.value;
-    landingInput.value = "";
-    handleLandingQuery(v);
-  });
-  landingChips.addEventListener("click", function(e){
-    var btn = e.target.closest("button[data-q]");
-    if(!btn) return;
-    handleLandingQuery(btn.dataset.q);
-  });
-
-  /* ============================== boot ============================== */
   try{
     initViewer();
+    markCurrentStyle(DEFAULT_FULL_VIEW_STYLE);
+    openSomething().then(function(){
+      // One line, once, and only while nothing else has anything to say. It is the only
+      // instruction anywhere in the app, and it leaves as soon as you do anything at all.
+      if(said.hidden){
+        var b = addMessage("assistant", "Click a code at the right for its pocket.");
+        var chips = [{ label: "another", value: "__another__" }, { label: "what else", value: "help" }];
+        addExampleChips(b, chips, function(v){
+          if(v === "__another__") openSomething(); else runCommand(v);
+        });
+      }
+    });
   } catch(e){
-    addMessage("assistant", "The 3D viewer failed to start: " + esc(e.message));
+    addMessage("assistant", "The 3D viewer did not start \u2014 " + esc(e.message) + ".");
   }
 })();
 </script>
