@@ -252,10 +252,66 @@ def fetch_structure_atoms(pdb_id):
     return parse_mmcif_atoms(cif_text)
 
 
-def split_receptor_and_pocket(atoms, ligand_code):
+def pick_ligand_instance(copies, protein_atoms, preferred_chain=None):
+    """Choose ONE bound copy of the ligand to define the pocket.
+
+    Most structures carry the same ligand several times -- once per chain in the asymmetric
+    unit, plus the occasional one parked on the surface. Taking every copy as a single "ligand",
+    as this did before, put the search box around all of them at once: on 6WGT, three copies of
+    LSD across the asymmetric unit gave an 87,000 A^3 box spanning three separate sites, five
+    times Vina's own recommended ceiling. A box that size wrecks the result twice over -- the
+    same exhaustiveness is spread across five times the volume, so poses get worse, and the pose
+    can settle into a different copy's site than the one on screen. It also fed three
+    disconnected molecules to Open Babel as if they were one, which is why the native-ligand
+    reference score came back empty on exactly these entries.
+
+    Preference order: the chain the caller is looking at, then whichever copy is most enclosed by
+    protein, since a ligand with neighbours on all sides is in the real pocket and one with few is
+    a surface or crystal-packing artifact. Atom count breaks a tie, so a complete copy beats a
+    partly disordered one.
+    """
+    if not copies:
+        return []
+    if preferred_chain:
+        wanted = [c for c in copies if c[0]["chain"] == preferred_chain]
+        if wanted:
+            copies = wanted
+    if len(copies) == 1:
+        return copies[0]
+
+    def burial(copy):
+        xs = [a["x"] for a in copy]; ys = [a["y"] for a in copy]; zs = [a["z"] for a in copy]
+        lo = (min(xs) - 4.5, min(ys) - 4.5, min(zs) - 4.5)
+        hi = (max(xs) + 4.5, max(ys) + 4.5, max(zs) + 4.5)
+        # Bounding-box prefilter first: without it this is every ligand atom against every one of
+        # a few thousand protein atoms, for every copy, on a request that is already slow enough.
+        near = [p for p in protein_atoms
+                if lo[0] <= p["x"] <= hi[0] and lo[1] <= p["y"] <= hi[1] and lo[2] <= p["z"] <= hi[2]]
+        count = 0
+        for p in near:
+            for a in copy:
+                dx = p["x"] - a["x"]; dy = p["y"] - a["y"]; dz = p["z"] - a["z"]
+                if dx * dx + dy * dy + dz * dz <= 20.25:  # 4.5 A
+                    count += 1
+                    break
+        return count
+
+    return max(copies, key=lambda c: (burial(c), len(c)))
+
+
+def split_receptor_and_pocket(atoms, ligand_code, ligand_chain=None):
     protein_atoms = [a for a in atoms if a["record"] == "ATOM"]
-    ligand_atoms = [a for a in atoms if a["record"] == "HETATM" and a["resname"] == ligand_code]
-    return protein_atoms, ligand_atoms
+    matching = [a for a in atoms if a["record"] == "HETATM" and a["resname"] == ligand_code]
+    grouped = {}
+    order = []
+    for a in matching:
+        key = (a["chain"], a["resseq"])
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        grouped[key].append(a)
+    copies = [grouped[k] for k in order]
+    return protein_atoms, pick_ligand_instance(copies, protein_atoms, ligand_chain)
 
 
 MAX_BOX = 70.0  # angstrom -- Vina's map allocation is cubic in edge length, so an unusually
@@ -285,7 +341,8 @@ def run(cmd, timeout=120):
     return result.stdout
 
 
-def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progress=None):
+def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progress=None,
+         ligand_chain=None):
     # on_progress, when given, is called with a short human-readable string at each natural stage
     # boundary below -- purely cosmetic (a live docking console instead of one static "this can take
     # 30-90 seconds" message), so it must never affect control flow: default to a no-op rather than
@@ -296,13 +353,15 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progre
     on_progress("Fetching " + pdb_id + " from RCSB...")
     atoms = fetch_structure_atoms(pdb_id)
     on_progress("Splitting receptor from the " + ligand_code + " pocket, computing search box...")
-    protein_atoms, ligand_atoms = split_receptor_and_pocket(atoms, ligand_code)
+    protein_atoms, ligand_atoms = split_receptor_and_pocket(atoms, ligand_code, ligand_chain)
     if not protein_atoms:
         raise ValueError("No protein (ATOM) records found in " + pdb_id)
     if not ligand_atoms:
         raise ValueError("Couldn't find bound ligand '" + ligand_code + "' in " + pdb_id +
                           " to center the search box on")
     center, size = compute_box(ligand_atoms)
+    on_progress("Search box: %.0f x %.0f x %.0f A on the %s copy in chain %s." % (
+        size[0], size[1], size[2], ligand_code, ligand_atoms[0]["chain"] or "?"))
 
     with tempfile.TemporaryDirectory() as tmp:
         receptor_pdb = os.path.join(tmp, "receptor.pdb")
@@ -316,10 +375,30 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progre
         with open(ligand_sdf_path, "w") as f:
             f.write(ligand_sdf)
 
-        on_progress("Preparing receptor with Open Babel (adding hydrogens, partial charges)...")
-        run([OBABEL, receptor_pdb, "-O", receptor_pdbqt, "-xr"])
-        on_progress("Preparing ligand with Open Babel (Gasteiger charges)...")
-        run([OBABEL, ligand_sdf_path, "-O", ligand_pdbqt, "--partialcharge", "gasteiger"])
+        # -p 7.4 is not cosmetic, it decides the answer. Vina's hydrogen-bond term reads AutoDock
+        # atom types, and those types are derived from which heavy atoms carry a polar hydrogen:
+        # an N with an attached H is a donor, an N without one is an acceptor. A crystal or cryo-EM
+        # structure ships no hydrogens at all, so preparing the receptor without -p left every
+        # serine, threonine, tyrosine, lysine, arginine and backbone amide in the pocket typed as
+        # acceptor-only -- the protein could accept a hydrogen bond but never donate one. On a
+        # 5-HT2A receptor that meant 0 donor hydrogens across 7000 atoms.
+        #
+        # The ligand has the mirror-image problem. PubChem serves the neutral free base, so a basic
+        # amine arrives uncharged and gets typed NA (acceptor). At pH 7.4 that amine is protonated
+        # and is the ligand's strongest DONOR -- for every aminergic drug it is the anchor that
+        # pairs with the conserved aspartate at the bottom of the pocket. Docking the neutral form
+        # deletes that anchor, and Vina, with nothing holding the amine down, is free to turn the
+        # molecule over and satisfy some other donor instead.
+        #
+        # Open Babel's Gasteiger charges come out wrong for the protonated species (it has no
+        # parameters for a charged nitrogen, so the net charge drifts off the formal value). That
+        # is harmless here and deliberately left alone: the Vina scoring function is gauss, repulsion,
+        # hydrophobic and hydrogen-bonding only -- it has no electrostatic term and never reads the
+        # charge column. Only AutoDock4's scoring function would, and this server does not use it.
+        on_progress("Preparing receptor with Open Babel (hydrogens at pH 7.4, partial charges)...")
+        run([OBABEL, receptor_pdb, "-O", receptor_pdbqt, "-xr", "-p", "7.4"])
+        on_progress("Preparing ligand with Open Babel (protonating at pH 7.4)...")
+        run([OBABEL, ligand_sdf_path, "-O", ligand_pdbqt, "-p", "7.4", "--partialcharge", "gasteiger"])
         # obabel often exits 0 having converted nothing -- catch that here, as a clear error,
         # rather than letting it surface later as an opaque Vina failure on an empty receptor/ligand.
         if not os.path.getsize(receptor_pdbqt):
@@ -373,7 +452,9 @@ def dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=8, n_poses=5, on_progre
             native_pdbqt = os.path.join(tmp, "native_ligand.pdbqt")
             with open(native_pdb, "w") as f:
                 f.write(atoms_to_pdb_text(ligand_atoms) + "END\n")
-            run([OBABEL, native_pdb, "-O", native_pdbqt, "--partialcharge", "gasteiger"])
+            # Same pH-7.4 preparation as the docked ligand above -- this number is only meaningful
+            # as a like-for-like reference, so both molecules have to be typed the same way.
+            run([OBABEL, native_pdb, "-O", native_pdbqt, "-p", "7.4", "--partialcharge", "gasteiger"])
             native_affinity = score_native_ligand(receptor_pdbqt, native_pdbqt, center, size, tmp)
         except Exception:
             native_affinity = None  # ligand too exotic for obabel's bond perception -- just omit it
@@ -544,6 +625,9 @@ class Handler(BaseHTTPRequestHandler):
             # every core indefinitely (there's no timeout around v.dock() itself -- Vina's own C++
             # loop isn't interruptible from Python once started).
             exhaustiveness = max(1, min(32, int(body.get("exhaustiveness", 8))))
+            # Optional: which copy of the ligand the client has on screen. Omitted, the server
+            # picks the best-enclosed one itself -- see pick_ligand_instance.
+            ligand_chain = (body.get("ligandChain") or "").strip()[:4] or None
         except Exception as e:
             code = 400 if isinstance(e, (KeyError, ValueError)) else 500
             self._set_json(code)
@@ -580,6 +664,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             t0 = time.time()
             payload = dock(pdb_id, ligand_code, ligand_sdf, exhaustiveness=exhaustiveness,
+                            ligand_chain=ligand_chain,
                             on_progress=lambda message: send_line({"type": "progress", "message": message}))
             payload["elapsedSeconds"] = round(time.time() - t0, 1)
             send_line({"type": "done", "payload": payload})

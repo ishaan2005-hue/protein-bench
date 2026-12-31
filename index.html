@@ -675,6 +675,48 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
   // distinction lives one level deeper, on which atom at each end of a bond carries which
   // feature, not on the bond's overall type), matching the classic ligand-interaction-diagram
   // convention. Registered once per page load (Mol*'s registry throws on a duplicate name).
+  // Mol*'s InteractionType enum, read off its own bundle. The pocket used to draw and measure
+  // only the two hydrogen-bond classes, which quietly dropped every other way a drug can be held:
+  // a salt bridge to an aspartate, a ring stacked on a phenylalanine, a halogen pointed at a
+  // backbone carbonyl, a nitrogen on a zinc. Those are not garnish -- for an aminergic ligand the
+  // salt bridge IS the anchor -- so a pocket that showed hydrogen bonds alone could look sparse
+  // and complete at the same time, which is the worst way for a picture to be wrong.
+  var IXN = { IONIC:1, CATION_PI:2, PI_STACKING:3, H_BOND:4, HALOGEN:5, HYDROPHOBIC:6, METAL:7, WEAK_H_BOND:8 };
+  // Hydrophobic contacts are deliberately absent. Mol* finds dozens per ligand, and labelling them
+  // buries the pocket the same way the water molecules did -- they stay drawn, just unmeasured.
+  var IXN_SHOWN = [IXN.IONIC, IXN.CATION_PI, IXN.PI_STACKING, IXN.H_BOND, IXN.HALOGEN, IXN.METAL, IXN.WEAK_H_BOND];
+  function isShownInteraction(t){ return IXN_SHOWN.indexOf(t) !== -1; }
+
+  // Mol* ships with ionic interactions switched OFF. Every other class a pocket cares about is on
+  // by default, so the omission is easy to miss and total: a salt bridge was not being hidden by
+  // the filter below, it was never computed in the first place. That is the single most important
+  // contact an aminergic drug makes -- the protonated amine against the conserved aspartate -- and
+  // a pocket that silently drops it reads as complete while being wrong. Turned on here, once, as
+  // the provider's own default, so it applies to every structure the bench loads.
+  // The "on" thresholds are read back out of Mol*'s own schema rather than written in by hand, so
+  // a later pdbe-molstar can change its mind about the cutoff without this quietly feeding it a
+  // stale number. Passing params Mol* doesn't recognise makes the whole interaction computation
+  // return nothing at all, which is why this takes the schema's word for them.
+  var ionicEnabled = false;
+  function enableIonicInteractions(plugin){
+    if(ionicEnabled) return true;
+    if(!plugin || !plugin.customStructureProperties) return false;
+    var provider;
+    plugin.customStructureProperties.providers.forEach(function(p){
+      if(p && p.descriptor && p.descriptor.name === "molstar_computed_interactions") provider = p;
+    });
+    if(!provider || !provider.defaultParams || !provider.defaultParams.providers) return false;
+    try{
+      var slot = provider.defaultParams.providers.params.ionic;
+      var on = { name: "on", params: slot.map("on").defaultValue };
+      provider.defaultParams.providers.defaultValue.ionic = on;
+      slot.defaultValue = on;
+      slot.select.defaultValue = "on";
+      ionicEnabled = true;
+    }catch(e){ /* a Mol* that reshapes these params just keeps its own defaults */ }
+    return ionicEnabled;
+  }
+
   var donorAcceptorThemeRegistered = false;
   var DONOR_ACCEPTOR_THEME_NAME = "pocket-donor-acceptor";
   function registerDonorAcceptorTheme(plugin){
@@ -686,7 +728,15 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     });
     if(!interactionsProvider) return;
     var DONOR_COLOR = 0xe6399b, ACCEPTOR_COLOR = 0x2fae5c, NEUTRAL_COLOR = 0x9aa0a8;
-    var HYDROGEN_BOND = 4, WEAK_HYDROGEN_BOND = 8;
+    // One colour per non-hydrogen-bond class, so the kind of hold reads off the line itself and
+    // the pocket still needs no legend: charge is blue, stacking amber, halogen violet, metal grey-gold.
+    var CLASS_COLOR = {};
+    CLASS_COLOR[IXN.IONIC] = 0x2f6fd0;
+    CLASS_COLOR[IXN.CATION_PI] = 0x2f6fd0;
+    CLASS_COLOR[IXN.PI_STACKING] = 0xc8871b;
+    CLASS_COLOR[IXN.HALOGEN] = 0x8a5cd6;
+    CLASS_COLOR[IXN.METAL] = 0xa08a4a;
+    var HYDROGEN_BOND = IXN.H_BOND, WEAK_HYDROGEN_BOND = IXN.WEAK_H_BOND;
     var FEATURE_DONOR = 4, FEATURE_ACCEPTOR = 5, FEATURE_WEAK_DONOR = 9;
     function roleOfFeature(unitsFeatures, unitId, featureIdx){
       var feats = unitsFeatures.get(unitId);
@@ -722,12 +772,17 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
               var ci = contacts.getEdgeIndex(indexA, unitA.id, indexB, unitB.id);
               edgeType = ci >= 0 ? contacts.edges[ci].props.type : undefined;
             }
-            if(edgeType !== HYDROGEN_BOND && edgeType !== WEAK_HYDROGEN_BOND) return NEUTRAL_COLOR;
+            if(edgeType === undefined || !isShownInteraction(edgeType)) return NEUTRAL_COLOR;
             var aIsLigand = ligandUnitIds.has(unitA.id), bIsLigand = ligandUnitIds.has(unitB.id);
             var ligUnitId, ligFeatureIdx;
             if(aIsLigand && !bIsLigand){ ligUnitId = unitA.id; ligFeatureIdx = indexA; }
             else if(bIsLigand && !aIsLigand){ ligUnitId = unitB.id; ligFeatureIdx = indexB; }
             else return NEUTRAL_COLOR;
+            // Donor/acceptor is a property of a hydrogen bond specifically; the other classes have
+            // no such roles, so they are coloured by class instead of being forced into the scheme.
+            if(edgeType !== HYDROGEN_BOND && edgeType !== WEAK_HYDROGEN_BOND){
+              return CLASS_COLOR[edgeType] !== undefined ? CLASS_COLOR[edgeType] : NEUTRAL_COLOR;
+            }
             var role = roleOfFeature(unitsFeatures, ligUnitId, ligFeatureIdx);
             if(role === "donor") return DONOR_COLOR;
             if(role === "acceptor") return ACCEPTOR_COLOR;
@@ -792,29 +847,39 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     if(!computed || !computed.value) return;
     var unitsFeatures = computed.value.unitsFeatures;
     var contacts = computed.value.contacts;
-    var HYDROGEN_BOND = 4, WEAK_HYDROGEN_BOND = 8;
 
-    function atomIdentity(unit, elementIdx){
+    // A feature is not always one atom. A hydrogen donor or acceptor is, but an aromatic ring --
+    // the thing on both ends of a pi-stack and one end of a cation-pi -- is five or six. Taking
+    // the first member, as this did while only hydrogen bonds were drawn, would hang a stacking
+    // distance off whichever ring atom happened to be stored first and read a bond length that
+    // nobody measures that way. Handing Mol* every atom of the feature instead makes it measure
+    // between the two centroids, which is how ring separations are quoted.
+    function featureIdentity(unit, unitId, featureIdx){
+      var feats = unitsFeatures.get(unitId);
       var ah = unit.model.atomicHierarchy;
-      var atomRow = unit.elements[elementIdx];
-      var residueRow = ah.residueAtomSegments.index[atomRow];
-      var chainRow = ah.chainAtomSegments.index[atomRow];
+      var firstRow = unit.elements[feats.members[feats.offsets[featureIdx]]];
+      var residueRow = ah.residueAtomSegments.index[firstRow];
+      var chainRow = ah.chainAtomSegments.index[firstRow];
+      var names = [];
+      for(var k = feats.offsets[featureIdx]; k < feats.offsets[featureIdx + 1]; k++){
+        var row = unit.elements[feats.members[k]];
+        // Features don't span residues in practice; the guard keeps a surprising one from
+        // widening the selection into a neighbour and dragging the centroid off the ring.
+        if(ah.residueAtomSegments.index[row] !== residueRow) continue;
+        names.push(ah.atoms.auth_atom_id.value(row));
+      }
       return {
         auth_asym_id: ah.chains.auth_asym_id.value(chainRow),
         auth_seq_id: ah.residues.auth_seq_id.value(residueRow),
-        auth_atom_id: ah.atoms.auth_atom_id.value(atomRow)
+        atoms: names
       };
-    }
-    function elementIdxForFeature(unitId, featureIdx){
-      var feats = unitsFeatures.get(unitId);
-      return feats.members[feats.offsets[featureIdx]];
     }
 
     var seenPairs = new Set();
     var pairs = [];
     for(var i = 0; i < contacts.edges.length; i++){
       var edge = contacts.edges[i];
-      if(edge.props.type !== HYDROGEN_BOND && edge.props.type !== WEAK_HYDROGEN_BOND) continue;
+      if(!isShownInteraction(edge.props.type)) continue;
       var aIsLigand = ligandUnitIds.has(edge.unitA), bIsLigand = ligandUnitIds.has(edge.unitB);
       if(aIsLigand === bIsLigand) continue; // keep only bonds crossing ligand <-> pocket
       var pairKey = edge.unitA < edge.unitB || (edge.unitA === edge.unitB && edge.indexA < edge.indexB)
@@ -824,14 +889,15 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       seenPairs.add(pairKey);
       var unitA = structure.unitMap.get(edge.unitA), unitB = structure.unitMap.get(edge.unitB);
       pairs.push({
-        a: atomIdentity(unitA, elementIdxForFeature(edge.unitA, edge.indexA)),
-        b: atomIdentity(unitB, elementIdxForFeature(edge.unitB, edge.indexB))
+        a: featureIdentity(unitA, edge.unitA, edge.indexA),
+        b: featureIdentity(unitB, edge.unitB, edge.indexB)
       });
     }
 
     for(var j = 0; j < pairs.length; j++){
-      var lociA = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].a.auth_asym_id, auth_seq_id: pairs[j].a.auth_seq_id, atoms: [pairs[j].a.auth_atom_id] }]);
-      var lociB = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].b.auth_asym_id, auth_seq_id: pairs[j].b.auth_seq_id, atoms: [pairs[j].b.auth_atom_id] }]);
+      if(!pairs[j].a.atoms.length || !pairs[j].b.atoms.length) continue;
+      var lociA = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].a.auth_asym_id, auth_seq_id: pairs[j].a.auth_seq_id, atoms: pairs[j].a.atoms }]);
+      var lociB = viewerInstance.getLociForParams([{ auth_asym_id: pairs[j].b.auth_asym_id, auth_seq_id: pairs[j].b.auth_seq_id, atoms: pairs[j].b.atoms }]);
       await plugin.managers.structure.measurement.addDistance(lociA, lociB, {});
     }
 
@@ -954,6 +1020,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       // Recolor the pocket's own "Non-covalent Interactions" lines by donor/acceptor role (see
       // registerDonorAcceptorTheme above) instead of Mol*'s default by-interaction-class palette,
       // and thicken the dashes a bit so the now-meaningful colors read clearly through the surface.
+      enableIonicInteractions(viewerInstance.plugin);
       registerDonorAcceptorTheme(viewerInstance.plugin);
       var ligandUnitIds = [];
       for(var lj = 0; lj < 2; lj++){
@@ -1342,6 +1409,16 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       visualStyle: DEFAULT_FULL_VIEW_STYLE,
       lighting: "matte"
     });
+    // Before anything loads. Mol* computes a structure's interactions once and caches them against
+    // that structure, so switching ionic on later would leave whatever is already on the bench
+    // measured under the old defaults -- the first pocket of a session would be the one missing
+    // its salt bridges, which is exactly the case nobody would think to re-check. render() builds
+    // the plugin asynchronously, so this polls for it rather than reading a half-built viewer;
+    // enhancePocketSurroundings calls it again as a backstop and the flag makes that a no-op.
+    var ionicTries = 0;
+    var ionicTimer = setInterval(function(){
+      if(enableIonicInteractions(viewerInstance && viewerInstance.plugin) || ++ionicTries > 60) clearInterval(ionicTimer);
+    }, 50);
   }
 
   /* ============================== data loading ============================== */
@@ -1758,16 +1835,19 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
         syncViewerBg();
         pocketModeActive = true;
         loading.parentElement.remove();
-        addMessage("assistant", "Your pose in the <b>" + esc(lig.code) + "</b> pocket. Dashes are hydrogen bonds \u2014 " +
-          "<span style=\"color:#e6399b\">magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts. " +
-          esc(lig.code) + " itself is hidden, so what you see is only your molecule.");
+        addMessage("assistant", "Your pose in the <b>" + esc(lig.code) + "</b> pocket; " + esc(lig.code) + " itself is hidden. " +
+          "<span style=\"color:#e6399b\">Magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts, " +
+          "<span style=\"color:#2f6fd0\">blue</span> is charge, <span style=\"color:#c8871b\">amber</span> is stacking. " +
+          "<span class=\"more\">A predicted pose. Vina scores no electrostatics, so a salt bridge carries no more weight " +
+          "than any other hydrogen bond and the pose can sit the wrong way round.</span>");
       } else {
         await viewerInstance.visual.update({ moleculeId: currentPdbId, ligandView: { label_comp_id: lig.code, auth_asym_id: lig.chain }, bgColor: currentViewerBg() }, true);
         syncViewerBg();
         pocketModeActive = true;
         loading.parentElement.remove();
-        addMessage("assistant", "<b>" + esc(lig.code) + "</b> and everything within 5 \u00c5. Dashes are hydrogen bonds \u2014 " +
-          "<span style=\"color:#e6399b\">magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts.");
+        addMessage("assistant", "<b>" + esc(lig.code) + "</b> and everything within 5 \u00c5. " +
+          "<span style=\"color:#e6399b\">Magenta</span> donates, <span style=\"color:#2fae5c\">green</span> accepts, " +
+          "<span style=\"color:#2f6fd0\">blue</span> is charge, <span style=\"color:#c8871b\">amber</span> is stacking.");
       }
       setPocketFocus(true);
       // The ligandView reload's own promise can resolve before Mol* has finished actually building
@@ -2376,7 +2456,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
     dockStatus.textContent = "";
     dockConsoleReset("Docking with AutoDock Vina against the " + lig.code + " pocket...");
     try{
-      var data = await postDockRequest({ pdbId: dockedPdbId, ligandCode: lig.code, ligandSdf: lastDesignedSdf }, function(message){
+      var data = await postDockRequest({ pdbId: dockedPdbId, ligandCode: lig.code, ligandChain: lig.chain, ligandSdf: lastDesignedSdf }, function(message){
         dockConsolePush(message);
         if(onProgress) onProgress(message);
       });
@@ -2450,7 +2530,11 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
       // making the pose any easier to find. showPocket reloads the receptor-plus-pose complex,
       // frames the site, and draws the hydrogen bonds -- which is the answer, visually.
       await showPocket(lig.code);
-      var vb = addMessage("assistant", verdict + ".");
+      // showPocket's own caption is written first and then replaced by this one, so the caveat has
+      // to ride along here too -- this is the moment the user is actually looking at a predicted
+      // pose's contacts and deciding whether to believe them.
+      var vb = addMessage("assistant", verdict + ". <span class=\"more\">A predicted pose: Vina scores no " +
+        "electrostatics, so a salt bridge counts no more than any other hydrogen bond.</span>");
       addExampleChips(vb, [{ label: "the numbers", value: 1 }], openResult);
     } catch(err){
       dockConsoleClear();
@@ -2649,7 +2733,7 @@ button{ all:unset; display:grid; place-items:center; cursor:pointer; -webkit-tap
         var smiles = await resolveLigandSmiles(name);
         if(!smiles){ loading.parentElement.remove(); results.push({ name: name, error: "couldn't find this compound" }); continue; }
         var conf = generateConformerSdf(OCL.Molecule.fromSmiles(smiles));
-        var data = await postDockRequest({ pdbId: targetPdbId, ligandCode: lig.code, ligandSdf: conf.sdf }, function(message){
+        var data = await postDockRequest({ pdbId: targetPdbId, ligandCode: lig.code, ligandChain: lig.chain, ligandSdf: conf.sdf }, function(message){
           loading.innerHTML = esc(dockLabel + "  —  " + message) + ' <span class="loading-dot"><span></span><span></span><span></span></span>';
         });
         loading.parentElement.remove();
